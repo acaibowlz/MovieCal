@@ -6,6 +6,7 @@
 		addDays,
 		DOW,
 		iso,
+		overlaps,
 		packLanes,
 		stackOn,
 		startOfWeek,
@@ -21,10 +22,11 @@
 		people: Person[];
 		onopen: (e: CalEntry) => void;
 	};
-	let { cursor, today, films, series, people, onopen }: Props = $props();
+	let { cursor, today, films, series: all, people, onopen }: Props = $props();
 
 	const MAX = 4;
 	const start = $derived(startOfWeek(cursor));
+	const series = $derived(all.filter((e) => overlaps(e, start, addDays(start, 6), today)));
 	const lane = $derived(packLanes(series, today));
 	const extra = $derived(Math.max(0, ...Object.values(lane).filter((v) => v < MAX)));
 	const days = $derived(
