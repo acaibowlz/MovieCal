@@ -61,8 +61,9 @@
   }
   /* ===================== end of palette ===================== */
 
-  :root{--radius:6px}
+  :root{--radius:6px; --r-num:20px; --r-bar:20px; --bar-step:24px}   /* month grid: day-number row, bar height, bar stacking step */
   *{box-sizing:border-box}
+  [hidden]{display:none !important}   /* author display rules (e.g. .row{display:flex}) must not un-hide */
   html,body{margin:0;background:var(--bg);color:var(--text);font:14px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif}
   button{font:inherit;color:inherit;cursor:pointer}
   input,textarea{font:inherit;color:var(--text)}
@@ -121,11 +122,11 @@
   .wk.empty .posters{min-height:0}
   .day .posters .poster{--pfs:clamp(10px,calc(var(--pw) * .075),16px);cursor:pointer;transition:transform .12s}
   .day .posters .poster:hover{transform:translateY(-2px);box-shadow:0 0 0 2px var(--accent)}
-  .more{position:absolute;top:calc(8px + var(--stack,0) * 24px);right:6px;z-index:1;font-size:11px;font-weight:700;color:var(--strong);background:var(--badge-bg);border-radius:999px;padding:2px 8px;cursor:pointer}  /* extra films that day */
+  .more{position:absolute;top:calc(8px + var(--stack,0) * var(--bar-step));right:6px;z-index:1;font-size:11px;font-weight:700;color:var(--strong);background:var(--badge-bg);border-radius:999px;padding:2px 8px;cursor:pointer}  /* extra films that day */
   .more:hover{background:var(--accent);color:var(--on-accent)}
 
   /* ---------- series bars (shared by month + week) ---------- */
-  .bar{position:relative;z-index:2;grid-row:3;align-self:start;margin-top:calc(var(--lane) * 24px);height:20px;margin-left:4px;margin-right:4px;border-radius:4px;
+  .bar{position:relative;z-index:2;grid-row:3;align-self:start;margin-top:calc(var(--lane) * var(--bar-step));height:var(--r-bar);margin-left:4px;margin-right:4px;border-radius:4px;
        box-shadow:0 2px 6px var(--shadow-soft);
        background:color-mix(in srgb,var(--c) 12%,var(--panel2));border-left:3px solid var(--c);
        display:flex;align-items:center;gap:6px;padding:0 7px;font-size:11px;font-weight:600;color:var(--strong);white-space:nowrap;overflow:hidden;cursor:pointer;min-width:0}
@@ -155,8 +156,6 @@
   .wcard .meta .t{font-weight:700;color:var(--strong);font-size:13px}
   .wcard .meta .t small{font-weight:400;color:var(--muted)}
   .stars{color:var(--star);font-size:12px;letter-spacing:1px}
-  .wempty{flex:1;display:grid;place-items:center;color:var(--dim);font-size:12px;border:1px dashed var(--line);border-radius:4px;cursor:pointer;min-height:40px}
-  .wempty:hover{color:var(--text);border-color:var(--dim)}
 
   /* ---------- year view ---------- */
   .year{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
@@ -234,7 +233,7 @@
   .daylist .poster .pt,.daylist .poster .py{display:none}
 
   /* ---------- people ---------- */
-  .who{position:absolute;top:calc(4px + var(--stack,0) * 24px);left:4px;display:flex;gap:2px}
+  .who{position:absolute;top:calc(4px + var(--stack,0) * var(--bar-step));left:4px;display:flex;gap:2px}
   .wfilms .who{top:calc(4px + var(--stack,0) * 30px - 10px)}
   .who i{width:8px;height:8px;border-radius:50%;display:block;box-shadow:0 0 0 1.5px var(--badge-bg)}
   .pdot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:6px;vertical-align:1px}
@@ -247,9 +246,101 @@
   .rate .rname{font-size:12px;font-weight:700;width:auto;cursor:default;min-width:40px;margin-right:14px;display:inline-block}
   .prs{display:flex;flex-wrap:wrap;gap:2px 10px;font-size:12px}
   .prs b{font-size:11px;margin-right:3px}
-  .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--accent);color:var(--on-accent);font-weight:700;padding:10px 18px;border-radius:999px;transition:transform .25s;z-index:30}
-  .toast.show{transform:translateX(-50%) translateY(0)}
+  .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--accent);color:var(--on-accent);font-weight:700;padding:10px 18px;border-radius:999px;transition:transform .25s,opacity .25s;z-index:30;opacity:0;pointer-events:none}
+  .toast.show{transform:translateX(-50%) translateY(0);opacity:1}
   .mocknote{position:fixed;bottom:12px;right:14px;font-size:11px;color:var(--dim)}
+  .fab{display:none}
+  .agenda{display:none}
+
+  /* =====================================================================
+     PHONE (≤ 720px)
+     ===================================================================== */
+  @media (max-width:720px){
+    :root{--r-num:16px; --r-bar:6px; --bar-step:8px}
+    header{padding:10px 14px;gap:10px}
+    .logo{font-size:17px}
+    #logBtn,.mocknote{display:none}
+    header .seg button{padding:5px 11px;font-size:12px}
+    .me{width:28px;height:28px;font-size:12px}
+
+    .toolbar{flex-wrap:wrap;padding:12px 14px 8px;gap:8px}
+    .toolbar h1{order:-1;flex:1 1 auto;min-width:0;margin:0;font-size:20px}
+    .toolbar>.spacer{display:none}
+    #whoFilter{order:2;width:100%}
+    #whoFilter button{flex:1;padding:7px 6px}
+    .stats{order:3;width:100%;justify-content:space-between;gap:8px;font-size:10px;padding:2px 2px 0}
+    .stats b{font-size:16px}
+    main{padding:4px 6px 96px}
+
+    /* month: same grid, compact — poster thumbnails fill the cell, series become thin colored lines */
+    .dow{gap:2px;font-size:10px;letter-spacing:.5px;padding:0 2px;margin-bottom:4px;text-align:center}
+    .month{gap:2px}
+    .wk{column-gap:2px;row-gap:2px;--pw:calc((100cqi - 12px) / 7 - 6px)}
+    .wk.empty{min-height:44px}
+    .day{padding:2px;border-radius:4px}
+    .day .num{font-size:11px;height:16px;justify-content:center}
+    .day .add{display:none}
+    .sx{display:none}
+    .day .posters .poster{padding:0;border-radius:3px}
+    .day .posters .poster .pt,.day .posters .poster .py{display:none}
+    .day .who i{width:6px;height:6px}
+    .day .who{left:2px}
+    .more{right:2px;top:calc(2px + var(--stack,0) * var(--bar-step));font-size:9px;padding:0 4px}
+    .wk .bar{font-size:0;padding:0;margin-left:1px;margin-right:1px;border-left:0;border-radius:3px;box-shadow:none;
+             background:color-mix(in srgb,var(--c) 75%,var(--panel2))}
+    .wk .bar.cl,.wk .bar.cr{margin-left:0;margin-right:0}
+
+    /* week: agenda list instead of 7 columns */
+    .week{display:none}
+    .agenda{display:block}
+    .wstrip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:auto 0px 20px;row-gap:4px;column-gap:2px;
+            background:var(--panel);border-radius:8px;padding:8px 4px;margin-bottom:8px}
+    .wstrip .h{grid-row:1;text-align:center;font-size:10px;color:var(--muted);font-weight:700;text-transform:uppercase;line-height:1.3}
+    .wstrip .h b{display:block;font-size:15px;color:var(--strong)}
+    .wstrip .h.t b{color:var(--accent)}
+    .wstrip .bar{height:20px;margin-top:calc(var(--lane) * 24px);font-size:10px;padding:0 5px;margin-left:2px;margin-right:2px}
+    .wstrip .bar .bs{display:none}
+    .aday{display:flex;gap:12px;padding:10px 8px;border-bottom:1px solid var(--line)}
+    .aday.t .adate b{color:var(--accent)}
+    .adate{width:40px;flex:none;text-align:center}
+    .adate b{display:block;font-size:22px;color:var(--strong);line-height:1.1}
+    .adate span{font-size:10px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.8px}
+    .aitems{flex:1;display:flex;flex-direction:column;gap:10px;min-width:0;justify-content:center}
+    .aitem{display:flex;gap:12px;align-items:center;cursor:pointer}
+    .aitem .poster{width:56px;flex:none;padding:0}
+    .aitem .poster .pt,.aitem .poster .py{display:none}
+    .aitem .t{font-weight:700;color:var(--strong)}
+    .aitem .t small{font-weight:400;color:var(--muted)}
+    .aitem .s{font-size:12px;color:var(--muted)}
+
+    /* year: two months per row */
+    .year{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+    .ym{padding:8px}
+    .ym h3{font-size:12px;flex-direction:column;gap:1px}
+    .ym h3 span{font-size:10px}
+    .ystrip{height:34px}.ystrip .poster{height:34px}
+
+    /* modals become bottom sheets */
+    .scrim{align-items:flex-end;padding-top:0}
+    .modal{width:100%;max-width:100%;border-radius:14px 14px 0 0;max-height:92vh;overflow:auto;border-bottom:0}
+    .modal .body{flex-direction:column;gap:14px;padding:14px}
+    .sel-poster{width:auto;display:flex;gap:12px;align-items:flex-end}
+    .sel-poster .poster{width:72px;flex:none}
+    .sel-poster .poster .pt,.sel-poster .poster .py{display:none}
+    .sel-poster .empty{display:none}
+    .row{flex-wrap:wrap;gap:10px}
+    .row .field{min-width:120px}
+    .whoSeg button{padding:8px 4px}
+    .detail .body{flex-direction:row;align-items:flex-start}
+    .detail .body>div:first-child{width:96px !important}
+    .detail .info h2{font-size:18px}
+    .detail .kv{grid-template-columns:76px 1fr}
+    .foot{flex-wrap:wrap}
+
+    .fab{display:grid;place-items:center;position:fixed;right:18px;bottom:22px;width:56px;height:56px;border-radius:50%;border:0;
+         background:var(--accent);color:var(--on-accent);font-size:28px;line-height:1;box-shadow:0 6px 20px var(--shadow);z-index:15}
+    .toast{bottom:92px}
+  }
   kbd{background:var(--panel2);border:1px solid var(--line);border-radius:3px;padding:0 4px;font-size:11px}
 </style>
 </head>
@@ -337,6 +428,7 @@
   </div>
 </div>
 
+<button class="fab" id="fab" title="Log">+</button>
 <div class="toast" id="toast"></div>
 <div class="mocknote">UI mockup · fake data · <kbd>←</kbd><kbd>→</kbd> navigate · <kbd>W</kbd><kbd>M</kbd><kbd>Y</kbd> views · <kbd>N</kbd> log · signed in as Hank</div>
 
@@ -518,7 +610,7 @@ function renderMonth(){
     const {lane} = packLanes(showsIn(ws, we));
     // fixed tracks: day number | 8px | one bar slot | 8px | posters. Extra bars stack over the poster top,
     // so posters start at the same height in every week
-    const rows = `20px 0px 20px 0px 1fr`;
+    const rows = `var(--r-num) 0px var(--r-bar) 0px 1fr`;
     const hasFilms = [...Array(7)].some((_,i)=>{ const d=new Date(ws); d.setDate(ws.getDate()+i); return logsOn(iso(d)).length; });
     html += `<div class="wk ${hasFilms?'':'empty'}" style="grid-template-rows:${rows}">`;
     for(let i=0;i<7;i++){
@@ -526,7 +618,7 @@ function renderMonth(){
       const ds=iso(d), F=logsOn(ds), shown=F.slice(0,1);
       const hidden = VS().filter(s=>lane[s.id]>=MAX && parse(s.start)<=d && sEnd(s)>=d).length;
       const stack = stackOn(lane, d, MAX);
-      html += `<div class="day ${d.getMonth()!==m?'out':''} ${ds===iso(TODAY)?'today':''}" style="grid-column:${i+1}">
+      html += `<div class="day ${d.getMonth()!==m?'out':''} ${ds===iso(TODAY)?'today':''}" data-date="${ds}" style="grid-column:${i+1}">
         <div class="num"><span>${d.getDate()}</span>${hidden?`<span class="sx" data-day="${ds}" title="more series">+${hidden}</span>`:''}<button class="add" data-add="${ds}" title="Log on this day">+</button></div>
         <div class="posters" style="--stack:${stack}">${shown.map(l=>posterHTML(byId[l.movie], '', `data-log="${l.id}" title="${byId[l.movie].t} (${byId[l.movie].y}) · ${WHO_LABEL[l.who]}"`, l.who)).join('')}
         ${F.length>1?`<div class="more" data-day="${ds}" title="${F.length} films this day">+${F.length-1}</div>`:''}</div>
@@ -535,6 +627,23 @@ function renderMonth(){
     html += barsHTML(ws, lane, MAX, false) + '</div>';
   }
   $('#main').innerHTML = html+'</div>';
+}
+
+const isPhone = () => matchMedia('(max-width:720px)').matches;
+matchMedia('(max-width:720px)').addEventListener('change', ()=>render());
+
+// phone week: a 7-day strip carrying the series bars, then one row per day
+function agendaHTML(s, lane, MAX){
+  const extra=Math.max(0,...Object.values(lane).filter(v=>v<MAX));      // stacked bars need room below the strip
+  let h=`<div class="agenda"><div class="wstrip" style="padding-bottom:${8+extra*24}px">`;
+  for(let i=0;i<7;i++){ const d=new Date(s); d.setDate(s.getDate()+i);
+    h+=`<div class="h ${iso(d)===iso(TODAY)?'t':''}" style="grid-column:${i+1}">${DOW[i][0]}<b>${d.getDate()}</b></div>`; }
+  h+=barsHTML(s, lane, MAX, false)+'</div>';
+  for(let i=0;i<7;i++){ const d=new Date(s); d.setDate(s.getDate()+i); const ds=iso(d), F=logsOn(ds);
+    h+=`<div class="aday ${ds===iso(TODAY)?'t':''}"><div class="adate"><b>${d.getDate()}</b><span>${DOW[i]}</span></div><div class="aitems">
+      ${F.map(l=>{const m=byId[l.movie];return `<div class="aitem" data-log="${l.id}">${posterHTML(m,'','',l.who)}<div style="min-width:0"><div class="t">${m.t} <small>${m.y}</small></div>${personStars(l)}</div></div>`}).join('')}</div></div>`;
+  }
+  return h+'</div>';
 }
 
 function renderWeek(){
@@ -550,13 +659,13 @@ function renderWeek(){
       <div class="whead"><span class="w">${DOW[i]}</span><span class="d">${d.getDate()}</span></div>
       <div class="wfilms" style="--stack:${stackOn(lane, d, MAX)}">
       ${F.map(l=>{const m=byId[l.movie];return `<div class="wcard" data-log="${l.id}">${posterHTML(m, '', '', l.who)}
-        <div class="meta"><div class="t">${m.t} <small>${m.y}</small></div>${personStars(l)}</div></div>`}).join('')}
-      <div class="wempty" data-add="${ds}" style="${F.length?'flex:0;padding:10px':''}">+ Log</div></div>
+        <div class="meta"><div class="t">${m.t} <small>${m.y}</small></div>${personStars(l)}</div></div>`}).join('')}</div>
     </div>`;
   }
-  html += barsHTML(s, lane, MAX, true);
+  html += barsHTML(s, lane, MAX, true) + '</div>';
+  if(isPhone()) html = agendaHTML(s, lane, MAX);
   setStats(all, showsIn(s,e));
-  $('#main').innerHTML = html+'</div>';
+  $('#main').innerHTML = html;
 }
 
 function renderYear(){
@@ -599,7 +708,8 @@ $('#viewSeg').onclick=e=>{ if(e.target.dataset.v){view=e.target.dataset.v; rende
 $('#whoFilter').onclick=e=>{ const b=e.target.closest('[data-f]'); if(b){filter=b.dataset.f; render()} };
 
 $('#main').addEventListener('click',e=>{
-  const t=e.target.closest('[data-add],[data-log],[data-show],[data-day],[data-month]'); if(!t) return;
+  const t=e.target.closest('[data-add],[data-log],[data-show],[data-day],[data-month]');
+  if(!t){ const day=e.target.closest('.day'); if(day && isPhone()) openDay(day.dataset.date); return; }
   if(t.dataset.add) openLog(t.dataset.add);
   else if(t.dataset.log) openDetail(+t.dataset.log);
   else if(t.dataset.show) openShow(+t.dataset.show);
@@ -710,6 +820,7 @@ function save(){
 }
 $('#saveBtn').onclick=save;
 $('#logBtn').onclick=()=>openLog();
+$('#fab').onclick=()=>openLog();
 
 /* ---------------- detail / day modals ---------------- */
 function openDetail(id){
