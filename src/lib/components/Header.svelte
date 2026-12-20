@@ -12,7 +12,21 @@
 	let { me, view, onview, onlog }: Props = $props();
 	const VIEWS = ['week', 'month', 'year'] as const;
 	const label = (v: View) => v[0].toUpperCase() + v.slice(1);
+
+	// the avatar menu closes on a click outside it, on Escape, or after picking an item
+	let menu = $state<HTMLDetailsElement>();
+	function outside(e: MouseEvent) {
+		if (menu?.open && !menu.contains(e.target as Node)) menu.open = false;
+	}
+	function escape(e: KeyboardEvent) {
+		if (e.key === 'Escape' && menu?.open) {
+			menu.open = false;
+			menu.querySelector('summary')?.focus();
+		}
+	}
 </script>
+
+<svelte:window onclick={outside} onkeydown={escape} />
 
 <header>
 	<a class="logo" href={resolve('/')}>
@@ -37,9 +51,15 @@
 	{#if onlog}
 		<button class="btn primary" id="logBtn" type="button" onclick={onlog}>+ Log</button>
 	{/if}
-	<details class="menu">
+	<details class="menu" bind:this={menu}>
 		<summary class="me" title="Signed in as {me.name}">{me.name[0]}</summary>
-		<div class="menu-pop">
+		<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+		<div
+			class="menu-pop"
+			onclick={(e) => {
+				if ((e.target as HTMLElement).closest('.menu-item') && menu) menu.open = false;
+			}}
+		>
 			<div class="menu-who">Signed in as <b>{me.name}</b></div>
 			<a class="menu-item" href={resolve('/')}>Calendar</a>
 			<a class="menu-item" href={resolve('/ranking')}>Ranking</a>
