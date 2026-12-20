@@ -1,0 +1,95 @@
+import { describe, expect, it } from 'vitest';
+import {
+	barSegments,
+	isValidDate,
+	packLanes,
+	parse,
+	stackOn,
+	stars,
+	viewRange,
+	type CalEntry
+} from './calendar';
+
+const today = parse('2026-12-20');
+const show = (id: number, start: string, end: string | null): CalEntry => ({
+	id,
+	kind: 'tv',
+	title: `S${id}`,
+	yearLabel: '2024',
+	posterPath: null,
+	runtime: 50,
+	credit: null,
+	episodes: 8,
+	seasons: 1,
+	season: 1,
+	start,
+	end,
+	who: 'together',
+	ratings: {},
+	notes: {},
+	timesLogged: 1
+});
+
+describe('viewRange', () => {
+	it('month grid starts on Monday and covers whole weeks', () => {
+		const { from, to } = viewRange('month', parse('2026-12-10'));
+		expect(from.getDay()).toBe(1);
+		expect(to.getDay()).toBe(0);
+		expect(from <= parse('2026-12-01') && to >= parse('2026-12-31')).toBe(true);
+	});
+	it('uses 6 rows when the month needs them', () => {
+		const { from, to } = viewRange('month', parse('2026-08-01')); // Aug 2026 starts on Saturday
+		expect((to.getTime() - from.getTime()) / 864e5 + 1).toBe(42);
+	});
+});
+
+describe('packLanes', () => {
+	it('puts overlapping spans on different lanes and reuses freed lanes', () => {
+		const a = show(1, '2026-07-01', '2026-07-05');
+		const b = show(2, '2026-07-03', '2026-07-08');
+		const c = show(3, '2026-07-06', '2026-07-07');
+		const lane = packLanes([a, b, c], today);
+		expect(lane[1]).toBe(0);
+		expect(lane[2]).toBe(1);
+		expect(lane[3]).toBe(0);
+	});
+});
+
+describe('barSegments', () => {
+	it('splits a span at week edges and flags continuation', () => {
+		const e = show(1, '2026-12-03', '2026-12-09');
+		const lane = packLanes([e], today);
+		const [first] = barSegments([e], parse('2026-11-30'), lane, 3, today);
+		const [second] = barSegments([e], parse('2026-12-07'), lane, 3, today);
+		expect(first).toMatchObject({ col: 4, span: 4, contLeft: false, contRight: true });
+		expect(second).toMatchObject({ col: 1, span: 3, contLeft: true, contRight: false });
+	});
+	it('runs an ongoing series up to today and marks it live', () => {
+		const e = show(1, '2026-12-17', null);
+		const [seg] = barSegments([e], parse('2026-12-14'), packLanes([e], today), 3, today);
+		expect(seg).toMatchObject({ col: 4, span: 4, live: true });
+	});
+});
+
+describe('stackOn', () => {
+	it('counts bars above the first lane on a day', () => {
+		const a = show(1, '2026-07-28', '2026-08-03');
+		const b = show(2, '2026-07-30', '2026-07-31');
+		const lane = packLanes([a, b], today);
+		expect(stackOn([a, b], lane, parse('2026-07-31'), 3, today)).toBe(1);
+		expect(stackOn([a, b], lane, parse('2026-07-29'), 3, today)).toBe(0);
+	});
+});
+
+describe('helpers', () => {
+	it('formats half-star ratings', () => {
+		expect(stars(7)).toBe('★★★½');
+		expect(stars(10)).toBe('★★★★★');
+		expect(stars(null)).toBe('');
+	});
+	it('validates ISO dates', () => {
+		expect(isValidDate('2026-02-28')).toBe(true);
+		expect(isValidDate('2026-02-30')).toBe(false);
+		expect(isValidDate('nope')).toBe(false);
+	});
+});

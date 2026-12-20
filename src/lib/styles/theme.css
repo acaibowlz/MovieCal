@@ -1,0 +1,98 @@
+/* =====================================================================
+   COLOR PALETTE: every color in the app is defined here and nowhere else.
+   Active palette: Terracotta (the :root block below).
+   To switch: edit the :root tokens, or add data-theme="<name>" to <html>
+   to use one of the alternates further down (see app.html).
+   ===================================================================== */
+:root {
+	/* surfaces */
+	--bg: #161616; /* page background */
+	--head: #111111; /* top bar */
+	--panel: #1f1f1f; /* cards, calendar cells, modals */
+	--panel2: #282828; /* raised / active elements */
+	--line: #343434; /* borders, dividers */
+	--cell: #262626; /* empty heatmap day */
+	/* text */
+	--strong: #fafafa; /* headings, emphasis */
+	--text: #e4e4e4; /* body text */
+	--muted: #999999; /* secondary text */
+	--dim: #606060; /* hints, disabled */
+	/* brand */
+	--accent: #c9826f; /* primary actions, today, heatmap */
+	--on-accent: #200c07; /* text on accent */
+	--star: #9db59a; /* rating stars */
+	--star-off: #444444; /* empty stars */
+	/* people */
+	--who-hank: #e0b85c; /* Hank */
+	--who-lala: #d98a98; /* Lala */
+	--who-together: #7db5ab; /* Together */
+	/* logo dots = people colors: mustard -> rose -> teal */
+	--dot1: var(--who-hank);
+	--dot2: var(--who-lala);
+	--dot3: var(--who-together);
+	/* status & effects */
+	--danger: #e5736b;
+	--scrim: rgba(8, 8, 8, 0.7);
+	--shadow: rgba(0, 0, 0, 0.5);
+	--shadow-soft: rgba(0, 0, 0, 0.25);
+	--badge-bg: rgba(0, 0, 0, 0.55); /* outline around who-dots on posters */
+}
+
+/* ---- alternate palettes (override only what differs) ---- */
+[data-theme='ember'] {
+	--accent: #d9a55a;
+	--on-accent: #1f1405;
+	--star: #d9a55a;
+}
+[data-theme='velvet'] {
+	--accent: #d98a98;
+	--on-accent: #2a0710;
+	--star: #d9ae82;
+}
+[data-theme='matcha'] {
+	--accent: #cfd8a8;
+	--on-accent: #1a1d0c;
+	--star: #cfd8a8;
+}
+[data-theme='glacier'] {
+	--accent: #a9d4ea;
+	--on-accent: #0c1a22;
+	--star: #a9d4ea;
+}
+[data-theme='slate'] {
+	--bg: #14181c;
+	--head: #101418;
+	--panel: #1c2228;
+	--panel2: #242c34;
+	--line: #2c3440;
+	--cell: #232a32;
+	--strong: #ffffff;
+	--text: #d8e0e8;
+	--muted: #8899aa;
+	--dim: #56657a;
+	--accent: #6cc497;
+	--on-accent: #0b1a10;
+	--star: #6cc497;
+	--star-off: #3a4552;
+}
+[data-theme='paper'] {
+	--bg: #f3f3f1;
+	--head: #fafafa;
+	--panel: #ffffff;
+	--panel2: #ebebe9;
+	--line: #dededb;
+	--cell: #e6e6e3;
+	--strong: #111111;
+	--text: #2b2b2b;
+	--muted: #7a7a7a;
+	--dim: #b0b0b0;
+	--accent: #c0714f;
+	--on-accent: #ffffff;
+	--star: #c0714f;
+	--star-off: #d6d6d6;
+	--danger: #c94a40;
+	--scrim: rgba(40, 40, 40, 0.35);
+	--shadow: rgba(0, 0, 0, 0.15);
+	--shadow-soft: rgba(0, 0, 0, 0.08);
+}
+/* ===================== end of palette ===================== */
