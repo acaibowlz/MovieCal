@@ -16,5 +16,5 @@ export const GET: RequestHandler = ({ cookies, url }) => {
 	const opts = { path: '/', httpOnly: true, sameSite: 'lax', maxAge: 600 } as const;
 	cookies.set('google_state', state, opts);
 	cookies.set('google_verifier', codeVerifier, opts);
-	redirect(302, authUrl);
+	redirect(302, authUrl, { external: ['https://accounts.google.com'] });
 };
