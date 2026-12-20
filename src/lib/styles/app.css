@@ -745,7 +745,10 @@ main {
 	background: var(--panel2);
 	border: 1px solid var(--line);
 	border-radius: var(--radius);
-	overflow: hidden;
+	/* about 7 rows visible; the rest scroll (and load 7 at a time) */
+	max-height: min(372px, 55vh);
+	overflow-y: auto;
+	overscroll-behavior: contain;
 	z-index: 3;
 	box-shadow: 0 10px 30px var(--shadow);
 	display: none;

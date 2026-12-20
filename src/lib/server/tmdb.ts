@@ -104,16 +104,61 @@ export async function details(kind: 'movie' | 'tv', tmdbId: number): Promise<Tit
 
 type MultiResult = { id: number; media_type: 'movie' | 'tv' | 'person'; popularity?: number };
 
-/** Films and series matching the query, with the details the dropdown shows. */
-export async function search(query: string): Promise<TitleDetails[]> {
-	const { results } = await tmdb<{ results: MultiResult[] }>('/search/multi', {
+// TMDB pages hold 20 results (people included); keep fetched pages briefly so the next chunk is cheap
+const pageCache = new Map<string, { at: number; hits: MultiResult[]; totalPages: number }>();
+const PAGE_TTL = 10 * 60e3;
+
+async function searchPage(query: string, page: number) {
+	const key = `${query.toLowerCase()}|${page}`;
+	const hit = pageCache.get(key);
+	if (hit && Date.now() - hit.at < PAGE_TTL) return hit;
+	const r = await tmdb<{ results: MultiResult[]; total_pages: number }>('/search/multi', {
 		query,
 		include_adult: 'false',
-		page: '1'
+		page: String(page)
 	});
-	const hits = results.filter((r) => r.media_type === 'movie' || r.media_type === 'tv').slice(0, 7);
+	const value = {
+		at: Date.now(),
+		hits: r.results.filter((x) => x.media_type === 'movie' || x.media_type === 'tv'),
+		totalPages: r.total_pages
+	};
+	if (pageCache.size > 500) pageCache.clear();
+	pageCache.set(key, value);
+	return value;
+}
+
+const MAX_PAGES = 10; // 200 raw results is plenty for a title search
+
+/**
+ * Films and series matching the query, `limit` at a time starting at `offset`, with the details
+ * the dropdown shows. `more` says whether another chunk exists.
+ */
+export async function search(
+	query: string,
+	offset = 0,
+	limit = 7
+): Promise<{ results: TitleDetails[]; more: boolean }> {
+	const hits: MultiResult[] = [];
+	let page = 1;
+	let totalPages = 1;
+	// gather films / series until this chunk (plus one, to know if there's more) is covered
+	while (hits.length <= offset + limit && page <= Math.min(totalPages, MAX_PAGES)) {
+		const r = await searchPage(query, page);
+		totalPages = r.totalPages;
+		hits.push(...r.hits);
+		page++;
+	}
+	const seen = new Set<string>();
+	const unique = hits.filter((h) => {
+		const k = `${h.media_type}:${h.id}`;
+		return seen.has(k) ? false : (seen.add(k), true);
+	});
+	const chunk = unique.slice(offset, offset + limit);
 	const settled = await Promise.allSettled(
-		hits.map((r) => details(r.media_type as 'movie' | 'tv', r.id))
+		chunk.map((r) => details(r.media_type as 'movie' | 'tv', r.id))
 	);
-	return settled.flatMap((s) => (s.status === 'fulfilled' ? [s.value] : []));
+	return {
+		results: settled.flatMap((s) => (s.status === 'fulfilled' ? [s.value] : [])),
+		more: unique.length > offset + limit
+	};
 }

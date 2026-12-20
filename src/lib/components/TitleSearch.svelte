@@ -43,6 +43,14 @@
 	let timer: ReturnType<typeof setTimeout>;
 	let seq = 0;
 
+	// results arrive 7 at a time; the next 7 load once the highlight (or scroll) reaches the
+	// second-to-last chunk, so there's always a chunk ready below
+	const CHUNK = 7;
+	let current = ''; // the query the results belong to
+	let more = $state(false);
+	let loadingMore = $state(false);
+	let list = $state<HTMLDivElement>();
+
 	function onInput() {
 		ontype?.();
 		clearTimeout(timer);
@@ -55,23 +63,68 @@
 		timer = setTimeout(() => void runSearch(q), 250);
 	}
 
+	type Chunk = { results: SearchResult[]; more: boolean };
+	async function fetchChunk(q: string, offset: number): Promise<Chunk> {
+		const res = await fetch(`/api/search?q=${encodeURIComponent(q)}&offset=${offset}`);
+		const data = (await res.json()) as Chunk | { error?: string };
+		if (!('results' in data)) throw new Error(data.error ?? 'Search failed');
+		return data;
+	}
+
 	async function runSearch(q: string) {
 		const mine = ++seq;
 		searching = true;
 		try {
-			const res = await fetch(`/api/search?q=${encodeURIComponent(q)}`);
-			const data = (await res.json()) as SearchResult[] | { error?: string };
+			const first = await fetchChunk(q, 0);
 			if (mine !== seq) return;
-			raw = Array.isArray(data) ? data : [];
-			if (!Array.isArray(data)) onerror?.(data.error ?? 'Search failed');
+			current = q;
+			raw = first.results;
+			more = first.more;
 			hl = 0;
 			open = true;
-		} catch {
-			if (mine === seq) onerror?.('Search failed');
+			if (list) list.scrollTop = 0;
+		} catch (e) {
+			if (mine === seq) onerror?.(e instanceof Error ? e.message : 'Search failed');
 		} finally {
 			if (mine === seq) searching = false;
 		}
+		if (mine === seq) void loadMore(); // the second chunk, ready before it's needed
 	}
+
+	async function loadMore() {
+		if (!more || loadingMore || !current) return;
+		const mine = seq;
+		loadingMore = true;
+		try {
+			const next = await fetchChunk(current, raw.length);
+			if (mine !== seq) return;
+			const have = new Set(raw.map((r) => `${r.kind}:${r.tmdbId}`));
+			raw = [...raw, ...next.results.filter((r) => !have.has(`${r.kind}:${r.tmdbId}`))];
+			more = next.more && next.results.length > 0;
+		} catch {
+			if (mine === seq) more = false;
+		} finally {
+			if (mine === seq) loadingMore = false;
+		}
+		// filtered lists (films only, exclusions) may still be short: keep a chunk ahead
+		if (mine === seq) ensureAhead();
+	}
+
+	/** Load the next chunk once the highlight is within the last loaded chunk. */
+	function ensureAhead() {
+		if (results.length - hl <= CHUNK) void loadMore();
+	}
+
+	function onScroll() {
+		if (!list) return;
+		const row = list.scrollHeight / Math.max(1, results.length + 1);
+		if (list.scrollTop + list.clientHeight >= list.scrollHeight - row * CHUNK) void loadMore();
+	}
+
+	// keep the highlighted row in view while moving with the arrow keys
+	$effect(() => {
+		list?.querySelector(`[data-i="${hl}"]`)?.scrollIntoView({ block: 'nearest' });
+	});
 
 	function pick(r: SearchResult) {
 		open = false;
@@ -83,8 +136,10 @@
 			if (e.key === 'Enter') onenter?.();
 			return;
 		}
-		if (e.key === 'ArrowDown') hl = (hl + 1) % results.length;
-		else if (e.key === 'ArrowUp') hl = (hl - 1 + results.length) % results.length;
+		if (e.key === 'ArrowDown') {
+			hl = Math.min(hl + 1, results.length - 1);
+			ensureAhead();
+		} else if (e.key === 'ArrowUp') hl = Math.max(hl - 1, 0);
 		else if (e.key === 'Enter') pick(results[hl]);
 		else if (e.key === 'Escape') open = false;
 		else return;
@@ -113,14 +168,18 @@
 	onkeydown={onKey}
 	onblur={() => setTimeout(() => (open = false), 120)}
 />
-<div class={['ac-list', { open }]}>
+<div class={['ac-list', { open }]} bind:this={list} onscroll={onScroll}>
 	{#if !results.length}
 		<div class="ac-item"><span class="s">{searching ? 'Searching…' : 'No results'}</span></div>
 	{/if}
 	{#each results as r, i (r.kind + r.tmdbId)}
 		{const [a, b, c] = $derived(highlight(r.title))}
 		<!-- svelte-ignore a11y_no_static_element_interactions -->
-		<div class={['ac-item', { hl: i === hl }]} onmousedown={(e) => (e.preventDefault(), pick(r))}>
+		<div
+			class={['ac-item', { hl: i === hl }]}
+			data-i={i}
+			onmousedown={(e) => (e.preventDefault(), pick(r))}
+		>
 			<Poster title={r.title} path={r.posterPath} size="w154" />
 			<div>
 				<div class="t">
@@ -140,5 +199,9 @@
 			</div>
 		</div>
 	{/each}
-	{#if results.length}<div class="ac-foot">results via TMDB</div>{/if}
+	{#if results.length}
+		<div class="ac-foot">
+			{loadingMore ? 'Loading more…' : more ? 'results via TMDB' : 'End of results · via TMDB'}
+		</div>
+	{/if}
 </div>
