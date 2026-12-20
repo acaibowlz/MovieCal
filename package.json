@@ -11,6 +11,8 @@
 		"dev": "vite dev",
 		"build": "vite build",
 		"preview": "vite preview",
+		"start": "node build",
+		"migrate": "node scripts/migrate.js",
 		"prepare": "svelte-kit sync || echo ''",
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
 		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
@@ -47,5 +49,8 @@
 		"arctic": "^3.7.0",
 		"drizzle-orm": "^0.45.4",
 		"postgres": "^4.3.0"
+	},
+	"engines": {
+		"node": ">=22"
 	}
 }

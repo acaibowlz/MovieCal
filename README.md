@@ -1,54 +1,37 @@
-# sv
+# MovieCal
 
-Everything you need to build a Svelte project, powered by [`sv`](https://github.com/sveltejs/cli).
+A private film & series diary for two people, on a calendar (week / month / year).
+SvelteKit 3 + Drizzle + Postgres, Google sign-in, film data from TMDB. `mockup.html` is the approved UI reference.
 
-## Creating a project
+## Deploy on Railway
 
-If you're seeing this, you've probably already done this step. Congrats!
+1. **Create the project**: New Project → Deploy from GitHub repo → this repo. Add a **Postgres** database to the same project.
+2. **Variables** on the app service (all are also needed at build time; Railway provides them):
 
-```sh
-# create a new project
-npx sv create my-app
-```
+   | Variable                                    | Value                                                                  |
+   | ------------------------------------------- | ---------------------------------------------------------------------- |
+   | `DATABASE_URL`                              | `${{Postgres.DATABASE_URL}}` (reference to the Postgres service)       |
+   | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | from step 4                                                            |
+   | `ALLOWED_USERS`                             | `Hank <hank@…>, Lala <lala@…>`: exactly two; the order sets the colors |
+   | `TMDB_READ_TOKEN`                           | from step 5                                                            |
+   | `ORIGIN`                                    | the public URL, e.g. `https://moviecal.up.railway.app`                 |
 
-To recreate this project with the same configuration:
+3. **Domain**: Settings → Networking → Generate Domain. Put that URL in `ORIGIN`.
+4. **Google sign-in**: [Google Cloud Console](https://console.cloud.google.com/) → APIs & Services
+   - OAuth consent screen: External, app name "MovieCal". While in _Testing_ mode, add both email addresses as test users.
+   - Credentials → Create OAuth client ID → Web application. Authorized redirect URI: `https://<your domain>/login/google/callback`
+5. **TMDB**: create an account at [themoviedb.org](https://www.themoviedb.org/), then Settings → API → request a key and copy the **API Read Access Token** (the long one).
 
-```sh
-# recreate this project
-npx sv@1.11.0 create --template minimal --types ts --add drizzle="database:postgresql+postgresql:postgres.js+docker:yes" sveltekit-adapter="adapter:node" prettier eslint vitest="usages:unit" --install npm .
-```
+`railway.json` builds with `npm run build`, runs `npm run migrate` before each deploy (applies `drizzle/` migrations), and starts with `npm start`.
 
-## Adding features
-
-Add features to your project with `sv add`:
-
-```sh
-npx sv add
-```
-
-For example, to add Tailwind CSS:
+## Development
 
 ```sh
-npx sv add tailwindcss
-```
-
-## Developing
-
-Once you've created a project and installed dependencies with `npm install` (or `pnpm install` or `yarn`), start a development server:
-
-```sh
+npm install
+cp .env.example .env   # fill in values
 npm run dev
-
-# or start the server and open the app in a new browser tab
-npm run dev -- --open
 ```
 
-## Building
-
-To create a production version of your app:
-
-```sh
-npm run build
-```
-
-You can preview the production build with `npm run preview`.
+- `npm run check`: type-check · `npm run lint` · `npm test`: unit tests (calendar layout logic)
+- Schema change: edit `src/lib/server/db/schema.ts`, then `npm run db:generate` and commit the new file in `drizzle/`.
+- Colors live in `src/lib/styles/theme.css`; swap the whole palette there.
