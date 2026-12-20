@@ -12,7 +12,6 @@
 		"build": "vite build",
 		"preview": "vite preview",
 		"start": "node build",
-		"migrate": "node scripts/migrate.js",
 		"prepare": "svelte-kit sync || echo ''",
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
 		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
