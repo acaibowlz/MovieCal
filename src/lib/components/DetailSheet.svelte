@@ -76,8 +76,8 @@
 				{#each keys as k (k)}<dt>{whoLabel(k, people)}</dt>
 					<dd class="stars" style="font-size:16px">{stars(e.ratings[k]) || '—'}</dd>{/each}
 			{/if}
-			<dt>Times logged</dt>
-			<dd>{e.timesLogged}</dd>
+			<dt>{tv ? 'Season watched' : 'Times logged'}</dt>
+			<dd>{e.timesLogged}{tv ? '×' : ''}</dd>
 		</dl>
 		{#if tv && e.stretches.length > 1}
 			<div class="stretches">

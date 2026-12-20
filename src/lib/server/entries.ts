@@ -63,6 +63,13 @@ export async function entriesInRange(from: string, to: string, who: string): Pro
 		if (!stretches.has(k)) stretches.set(k, []);
 		stretches.get(k)!.push({ id: r.id, start: r.startedOn, end: r.finishedOn, status: r.status });
 	}
+	// times a season was watched: a stretch that resumes after a pause is the same watch
+	const seasonWatches = new Map<string, number>();
+	for (const [k, list] of stretches) {
+		const season = k.split(':').slice(0, 2).join(':'); // titleId:season, any people
+		const watches = list.filter((x, i) => i === 0 || list[i - 1].status !== 'paused').length;
+		seasonWatches.set(season, (seasonWatches.get(season) ?? 0) + watches);
+	}
 
 	return mine.map((r) => {
 		const own = r.title.kind === 'tv' ? (stretches.get(stretchKey(r)) ?? []) : [];
@@ -87,7 +94,10 @@ export async function entriesInRange(from: string, to: string, who: string): Pro
 			who: whoOf(r.viewers.map((v) => v.user)),
 			ratings: Object.fromEntries(r.viewers.map((v) => [v.user.key, v.rating])),
 			notes: Object.fromEntries(r.viewers.map((v) => [v.user.key, v.note])),
-			timesLogged: timesLogged.get(r.titleId) ?? 1
+			timesLogged:
+				(r.title.kind === 'tv'
+					? seasonWatches.get(`${r.titleId}:${r.season}`)
+					: timesLogged.get(r.titleId)) ?? 1
 		};
 	});
 }
