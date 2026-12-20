@@ -102,7 +102,21 @@ export async function details(kind: 'movie' | 'tv', tmdbId: number): Promise<Tit
 	return value;
 }
 
-type MultiResult = { id: number; media_type: 'movie' | 'tv' | 'person'; popularity?: number };
+type MultiResult = {
+	id: number;
+	media_type: 'movie' | 'tv' | 'person';
+	title?: string;
+	name?: string;
+	release_date?: string;
+	first_air_date?: string;
+	poster_path?: string | null;
+};
+
+/** One search result as the dropdown first shows it: no details (those load per visible row). */
+export type SearchHit = Pick<
+	TitleDetails,
+	'tmdbId' | 'kind' | 'title' | 'yearLabel' | 'posterPath'
+>;
 
 // TMDB pages hold 20 results (people included); keep fetched pages briefly so the next chunk is cheap
 const pageCache = new Map<string, { at: number; hits: MultiResult[]; totalPages: number }>();
@@ -130,14 +144,14 @@ async function searchPage(query: string, page: number) {
 const MAX_PAGES = 10; // 200 raw results is plenty for a title search
 
 /**
- * Films and series matching the query, `limit` at a time starting at `offset`, with the details
- * the dropdown shows. `more` says whether another chunk exists.
+ * Films and series matching the query, `limit` at a time starting at `offset`, straight from the
+ * search results (one TMDB request per 20). `more` says whether another chunk exists.
  */
 export async function search(
 	query: string,
 	offset = 0,
 	limit = 7
-): Promise<{ results: TitleDetails[]; more: boolean }> {
+): Promise<{ results: SearchHit[]; more: boolean }> {
 	const hits: MultiResult[] = [];
 	let page = 1;
 	let totalPages = 1;
@@ -153,12 +167,17 @@ export async function search(
 		const k = `${h.media_type}:${h.id}`;
 		return seen.has(k) ? false : (seen.add(k), true);
 	});
-	const chunk = unique.slice(offset, offset + limit);
-	const settled = await Promise.allSettled(
-		chunk.map((r) => details(r.media_type as 'movie' | 'tv', r.id))
-	);
 	return {
-		results: settled.flatMap((s) => (s.status === 'fulfilled' ? [s.value] : [])),
+		results: unique.slice(offset, offset + limit).map((r) => {
+			const y = year(r.media_type === 'movie' ? r.release_date : r.first_air_date);
+			return {
+				tmdbId: r.id,
+				kind: r.media_type as 'movie' | 'tv',
+				title: (r.media_type === 'movie' ? r.title : r.name) ?? '',
+				yearLabel: y ? String(y) : '',
+				posterPath: r.poster_path ?? null
+			};
+		}),
 		more: unique.length > offset + limit
 	};
 }

@@ -35,7 +35,16 @@ export type RankItem = {
 	timesSeen: number;
 };
 
-/** A title as /api/search returns it. */
+/** A search result as the dropdown first shows it; details load per visible row. */
+export type SearchHit = {
+	tmdbId: number;
+	kind: 'movie' | 'tv';
+	title: string;
+	yearLabel: string;
+	posterPath: string | null;
+};
+
+/** A title with its details, as /api/title returns it (and what a pick hands over). */
 export type SearchResult = {
 	tmdbId: number;
 	kind: 'movie' | 'tv';

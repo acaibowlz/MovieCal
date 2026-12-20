@@ -1998,3 +1998,7 @@ a.btn {
 	min-width: 0;
 	height: calc(1lh + 20px);
 }
+/* details for a search row are on their way */
+.ac-wait {
+	opacity: 0.6;
+}

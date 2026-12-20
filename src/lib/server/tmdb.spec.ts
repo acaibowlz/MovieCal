@@ -26,8 +26,9 @@ function fakeFetch(input: string | URL) {
 describe('search chunks', () => {
 	afterEach(() => vi.unstubAllGlobals());
 
-	it('returns 7 at a time across TMDB pages, then says when it ends', async () => {
-		vi.stubGlobal('fetch', vi.fn(fakeFetch));
+	it('returns 7 at a time across TMDB pages with one request per page, then says when it ends', async () => {
+		const spy = vi.fn(fakeFetch);
+		vi.stubGlobal('fetch', spy);
 		const { search } = await import('./tmdb');
 		// 60 raw hits, 15 are people → 45 films / series
 		const a = await search('q', 0, 7);
@@ -38,5 +39,9 @@ describe('search chunks', () => {
 		expect(a.more && b.more).toBe(true);
 		expect(last.results).toHaveLength(3);
 		expect(last.more).toBe(false);
+		// only search pages are requested (3 pages, each once); no per-title details
+		const paths = spy.mock.calls.map(([u]) => new URL(String(u)).pathname);
+		expect(paths.every((p) => p.endsWith('/search/multi'))).toBe(true);
+		expect(paths).toHaveLength(3);
 	});
 });
