@@ -6,8 +6,6 @@ Letterboxd is built for everyone. MovieCal is built for a couple. Log what you w
 alone or together, and see your viewing history the way you lived it: day by day, week
 by week, across the whole year.
 
----
-
 ## Highlights
 
 ### Your watching, on a calendar
