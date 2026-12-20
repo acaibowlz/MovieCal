@@ -437,6 +437,12 @@ main {
 	column-gap: 10px;
 	row-gap: 4px;
 	min-height: 520px;
+	--bar-step: 30px; /* 26px bar + 4px between lanes */
+	--wpad: 4px; /* date → first poster when the week has no series */
+}
+/* with series: bars sit 8px under the date (two row gaps) and posters 8px under the last bar */
+.week.has-series {
+	--wpad: 0px;
 }
 .wcol {
 	grid-row: 1/-1;
@@ -479,14 +485,14 @@ main {
 	display: flex;
 	flex-direction: column;
 	gap: 10px;
-	padding-top: calc(4px + var(--stack, 0) * var(--bar-step));
+	padding-top: calc(var(--wpad, 4px) + var(--stack, 0) * var(--bar-step));
 }
 .week .bar {
 	height: 26px;
 	font-size: 12px;
 	margin-left: 6px;
 	margin-right: 6px;
-	margin-top: calc(var(--lane) * 30px);
+	margin-top: calc(var(--lane) * var(--bar-step));
 }
 .week .bar.cl {
 	margin-left: 0;

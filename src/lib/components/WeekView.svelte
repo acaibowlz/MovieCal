@@ -47,7 +47,10 @@
 </script>
 
 <!-- desktop: 7 columns; the bar slot is only reserved when the week has series -->
-<div class="week" style="grid-template-rows:auto {series.length ? '0px 26px 0px ' : ''}1fr">
+<div
+	class={['week', { 'has-series': series.length > 0 }]}
+	style="grid-template-rows:auto {series.length ? '0px 26px 0px ' : ''}1fr"
+>
 	{#each days as day (day.ds)}
 		{const canAdd = $derived(day.ds <= iso(today))}
 		<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
