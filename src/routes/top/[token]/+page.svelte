@@ -1,9 +1,12 @@
 <script lang="ts">
 	import Poster from '#lib/components/Poster.svelte';
+	import { parse } from '#lib/calendar.ts';
 	import { whoColor } from '#lib/people.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
+	const fmtDate = (d: string) =>
+		parse(d).toLocaleDateString('en', { month: 'short', day: 'numeric', year: 'numeric' });
 	const heading = $derived(`${data.name}'s Top 10`);
 </script>
 
@@ -49,6 +52,13 @@
 					<div class="s">
 						{[f.credit, f.runtime && `${f.runtime} min`].filter(Boolean).join(' · ')}
 					</div>
+					{#if f.lastSeen}
+						<div class="seen">
+							Last watched {fmtDate(f.lastSeen)}{#if f.timesSeen > 1}<span class="nw">
+									· {f.timesSeen}×
+								</span>{/if}
+						</div>
+					{/if}
 				</div>
 			</li>
 		{/each}

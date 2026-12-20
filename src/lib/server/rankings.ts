@@ -1,4 +1,4 @@
-import { asc, count, eq, inArray, max } from 'drizzle-orm';
+import { and, asc, count, eq, inArray, max } from 'drizzle-orm';
 import { db } from './db';
 import { entries, entryViewers, rankings, users } from './db/schema';
 import { details } from './tmdb';
@@ -30,7 +30,7 @@ export async function shareTokenOf(userId: number): Promise<string | null> {
 	return u?.t ?? null;
 }
 
-/** What the public page shows: the name and films only, no diary dates. */
+/** What the public page shows: the name, films, and when this person last watched each. */
 export async function sharedRanking(token: string) {
 	if (!/^[\w-]{8,64}$/.test(token)) return null;
 	const user = await db.query.users.findFirst({ where: eq(users.shareToken, token) });
@@ -40,6 +40,16 @@ export async function sharedRanking(token: string) {
 		with: { title: true },
 		orderBy: [asc(rankings.position)]
 	});
+	const titleIds = rows.map((r) => r.titleId);
+	const seen = titleIds.length
+		? await db
+				.select({ titleId: entries.titleId, last: max(entries.startedOn), n: count() })
+				.from(entries)
+				.innerJoin(entryViewers, eq(entryViewers.entryId, entries.id))
+				.where(and(eq(entryViewers.userId, user.id), inArray(entries.titleId, titleIds)))
+				.groupBy(entries.titleId)
+		: [];
+	const seenOf = new Map(seen.map((s) => [s.titleId, s]));
 	return {
 		name: user.name,
 		key: user.key,
@@ -49,7 +59,9 @@ export async function sharedRanking(token: string) {
 			yearLabel: r.title.yearLabel,
 			posterPath: r.title.posterPath,
 			credit: r.title.credit,
-			runtime: r.title.runtime
+			runtime: r.title.runtime,
+			lastSeen: seenOf.get(r.titleId)?.last ?? null,
+			timesSeen: seenOf.get(r.titleId)?.n ?? 0
 		}))
 	};
 }
