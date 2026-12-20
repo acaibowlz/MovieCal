@@ -18,7 +18,10 @@ export function whoLabel(who: Who, people: Person[]) {
 export const viewersOf = (e: Pick<CalEntry, 'who'>, people: Person[]) =>
 	e.who === 'together' ? people.map((p) => p.key) : [e.who];
 
-export const posterUrl = (path: string | null, size: 'w92' | 'w154' | 'w342' | 'w500' = 'w342') =>
+/** Wide still used behind series bars. */
+export const backdropUrl = (path: string) => `https://image.tmdb.org/t/p/w780${path}`;
+
+export const posterUrl = (path: string | null, size: 'w154' | 'w342' | 'w500' = 'w342') =>
 	path ? `https://image.tmdb.org/t/p/${size}${path}` : null;
 
 /** One film in someone's top 10. */

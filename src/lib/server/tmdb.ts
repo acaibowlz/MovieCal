@@ -9,6 +9,8 @@ export type TitleDetails = {
 	yearLabel: string;
 	firstYear: number | null;
 	posterPath: string | null;
+	/** '' when TMDB has none */
+	backdropPath: string;
 	runtime: number | null; // movie runtime / typical episode runtime
 	credit: string | null; // movie director / tv network
 	seasonEpisodes: number[] | null; // tv: episodes per season, index 0 = season 1
@@ -35,6 +37,7 @@ type MovieResponse = {
 	title: string;
 	release_date?: string;
 	poster_path: string | null;
+	backdrop_path?: string | null;
 	runtime: number | null;
 	credits?: { crew: { job: string; name: string }[] };
 };
@@ -45,6 +48,7 @@ type TvResponse = {
 	last_air_date?: string;
 	status?: string;
 	poster_path: string | null;
+	backdrop_path?: string | null;
 	episode_run_time?: number[];
 	last_episode_to_air?: { runtime?: number | null } | null;
 	networks?: { name: string }[];
@@ -67,6 +71,7 @@ export async function details(kind: 'movie' | 'tv', tmdbId: number): Promise<Tit
 			yearLabel: y ? String(y) : '',
 			firstYear: y,
 			posterPath: m.poster_path,
+			backdropPath: m.backdrop_path ?? '',
 			runtime: m.runtime || null,
 			credit: m.credits?.crew.find((c) => c.job === 'Director')?.name ?? null,
 			seasonEpisodes: null
@@ -93,6 +98,7 @@ export async function details(kind: 'movie' | 'tv', tmdbId: number): Promise<Tit
 			yearLabel,
 			firstYear: first,
 			posterPath: t.poster_path,
+			backdropPath: t.backdrop_path ?? '',
 			runtime: t.episode_run_time?.[0] || t.last_episode_to_air?.runtime || null,
 			credit: t.networks?.[0]?.name ?? null,
 			seasonEpisodes: seasons.map((s) => s.episode_count)

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { barSegments, spanLabel, stars, type CalEntry } from '#lib/calendar.ts';
-	import { posterUrl, whoColor, viewersOf, type Person } from '#lib/people.ts';
+	import { backdropUrl, whoColor, viewersOf, type Person } from '#lib/people.ts';
 
 	type Props = {
 		series: CalEntry[];
@@ -23,17 +23,17 @@
 	{const rated = $derived(viewersOf(e, people).filter((k) => e.ratings[k]))}
 	<button
 		type="button"
-		class={['bar', { cl: s.contLeft, cr: s.contRight, live: s.live }]}
+		class={['bar', { cl: s.contLeft, cr: s.contRight, live: s.live, img: !!e.backdropPath }]}
 		title="{e.title} · S{e.season} · {spanLabel(e)}"
-		style="--c:{whoColor(e.who, people)};--lane:{s.lane};grid-column:{s.col}/span {s.span}"
+		style="--c:{whoColor(
+			e.who,
+			people
+		)};--lane:{s.lane};grid-column:{s.col}/span {s.span}{e.backdropPath
+			? `;--img:url(${backdropUrl(e.backdropPath)})`
+			: ''}"
 		onclick={() => onopen(e)}
 	>
-		{#if e.posterPath}<img
-				class="bthumb"
-				src={posterUrl(e.posterPath, 'w92')}
-				alt=""
-				loading="lazy"
-			/>{/if}<span class="bt">{e.title}</span><span class="bs">S{e.season}</span>
+		<span class="bt">{e.title}</span><span class="bs">S{e.season}</span>
 		{#if rich && s.span > 1}
 			<span class="be">
 				{#if !e.end}watching
