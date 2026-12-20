@@ -1,5 +1,5 @@
 import { people } from '#lib/server/entries.ts';
-import { allRankings } from '#lib/server/rankings.ts';
+import { allRankings, shareTokenOf } from '#lib/server/rankings.ts';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ url, locals }) => {
@@ -10,6 +10,7 @@ export const load: PageServerLoad = async ({ url, locals }) => {
 		who,
 		people: everyone,
 		me: { key: locals.user!.key, name: locals.user!.name },
-		rankings: await allRankings()
+		rankings: await allRankings(),
+		shareToken: await shareTokenOf(locals.user!.id)
 	};
 };

@@ -1,6 +1,6 @@
 import { asc, count, eq, inArray, max } from 'drizzle-orm';
 import { db } from './db';
-import { entries, entryViewers, rankings } from './db/schema';
+import { entries, entryViewers, rankings, users } from './db/schema';
 import { details } from './tmdb';
 import { InputError, upsertTitle } from './entries';
 import { upsertUser } from './auth';
@@ -8,6 +8,51 @@ import { ALLOWED_USERS } from '$app/env/private';
 import type { RankItem } from '#lib/people.ts';
 
 export const MAX_RANK = 10;
+
+// ---- public share link: /top/<token>, one per person, turned off by clearing the token
+
+/** The person's share token, creating one if they have none. */
+export async function enableShare(userId: number): Promise<string> {
+	const [u] = await db.select({ t: users.shareToken }).from(users).where(eq(users.id, userId));
+	if (u?.t) return u.t;
+	const bytes = crypto.getRandomValues(new Uint8Array(12));
+	const token = Buffer.from(bytes).toString('base64url');
+	await db.update(users).set({ shareToken: token }).where(eq(users.id, userId));
+	return token;
+}
+
+export async function disableShare(userId: number) {
+	await db.update(users).set({ shareToken: null }).where(eq(users.id, userId));
+}
+
+export async function shareTokenOf(userId: number): Promise<string | null> {
+	const [u] = await db.select({ t: users.shareToken }).from(users).where(eq(users.id, userId));
+	return u?.t ?? null;
+}
+
+/** What the public page shows: the name and films only, no diary dates. */
+export async function sharedRanking(token: string) {
+	if (!/^[\w-]{8,64}$/.test(token)) return null;
+	const user = await db.query.users.findFirst({ where: eq(users.shareToken, token) });
+	if (!user) return null;
+	const rows = await db.query.rankings.findMany({
+		where: eq(rankings.userId, user.id),
+		with: { title: true },
+		orderBy: [asc(rankings.position)]
+	});
+	return {
+		name: user.name,
+		key: user.key,
+		list: rows.map((r) => ({
+			tmdbId: r.title.tmdbId,
+			title: r.title.title,
+			yearLabel: r.title.yearLabel,
+			posterPath: r.title.posterPath,
+			credit: r.title.credit,
+			runtime: r.title.runtime
+		}))
+	};
+}
 
 /** Both people's top 10, keyed by person key, in rank order. */
 export async function allRankings(): Promise<Record<string, RankItem[]>> {

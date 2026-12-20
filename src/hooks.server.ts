@@ -7,7 +7,10 @@ const PUBLIC_PATHS = ['/login', '/login/google', '/login/google/callback'];
 export const handle: Handle = async ({ event, resolve }) => {
 	event.locals.user = await validateSession(event.cookies);
 
-	if (!event.locals.user && !PUBLIC_PATHS.includes(event.url.pathname)) {
+	// /top/<token>: a shared top 10, readable by anyone with the link
+	const isPublic =
+		PUBLIC_PATHS.includes(event.url.pathname) || event.url.pathname.startsWith('/top/');
+	if (!event.locals.user && !isPublic) {
 		if (event.url.pathname.startsWith('/api/')) {
 			return new Response('Not signed in', { status: 401 });
 		}

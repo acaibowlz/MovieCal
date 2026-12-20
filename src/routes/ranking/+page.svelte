@@ -78,6 +78,42 @@
 
 	const remove = (i: number) => void persist(list.filter((_, j) => j !== i));
 
+	// ---- public link to your own list
+	let shareToken = $derived(data.shareToken);
+	let shareMsg = $state('');
+	let shareTimer: ReturnType<typeof setTimeout>;
+	const flash = (m: string) => {
+		shareMsg = m;
+		clearTimeout(shareTimer);
+		shareTimer = setTimeout(() => (shareMsg = ''), 2000);
+	};
+	async function share() {
+		try {
+			if (!shareToken) {
+				const res = await fetch('/api/ranking/share', { method: 'POST' });
+				if (!res.ok) throw new Error();
+				shareToken = ((await res.json()) as { token: string }).token;
+			}
+			const url = `${location.origin}/top/${shareToken}`;
+			// phones: the system share sheet; elsewhere copy the link
+			if (navigator.share && matchMedia('(pointer: coarse)').matches) {
+				await navigator.share({ title: `${data.me.name}'s Top 10`, url }).catch(() => {});
+			} else {
+				await navigator.clipboard.writeText(url);
+				flash('Link copied');
+			}
+		} catch {
+			flash('Could not share');
+		}
+	}
+	async function stopSharing() {
+		const res = await fetch('/api/ranking/share', { method: 'DELETE' });
+		if (res.ok) {
+			shareToken = null;
+			flash('Link turned off');
+		} else flash('Could not turn off');
+	}
+
 	// ---- drag to reorder (desktop)
 	let dragFrom = $state<number | null>(null);
 	let dragOver = $state<number | null>(null);
@@ -102,8 +138,29 @@
 	</div>
 	<div class="spacer"></div>
 	<span class="rank-status">
-		{#if saving}Saving…{:else if saved}Saved{:else if mine && list.length > 1}Drag rows to reorder{/if}
+		{#if shareMsg}{shareMsg}{:else if saving}Saving…{:else if saved}Saved{:else if mine && list.length > 1}Drag
+			rows to reorder{/if}
 	</span>
+	{#if mine}
+		{#if shareToken}
+			<button
+				class="btn quiet"
+				type="button"
+				title="Turn off the public link"
+				onclick={stopSharing}
+			>
+				Stop sharing
+			</button>
+		{/if}
+		<button
+			class="btn"
+			type="button"
+			title="Anyone with the link can see your top 10"
+			onclick={share}
+		>
+			{shareToken ? 'Copy link' : 'Share'}
+		</button>
+	{/if}
 </div>
 
 <main class="ranking">

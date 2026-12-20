@@ -22,6 +22,8 @@ export const users = pgTable('users', {
 	key: text('key').notNull().unique(),
 	name: text('name').notNull(),
 	email: text('email').notNull().unique(),
+	/** secret part of the public link to this person's top 10; NULL = not shared */
+	shareToken: text('share_token').unique(),
 	createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
 });
 

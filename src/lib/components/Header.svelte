@@ -41,6 +41,7 @@
 		<summary class="me" title="Signed in as {me.name}">{me.name[0]}</summary>
 		<div class="menu-pop">
 			<div class="menu-who">Signed in as <b>{me.name}</b></div>
+			<a class="menu-item" href={resolve('/')}>Calendar</a>
 			<a class="menu-item" href={resolve('/ranking')}>Ranking</a>
 			<form method="POST" action="/logout">
 				<button class="menu-item" type="submit">Sign out</button>

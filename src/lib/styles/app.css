@@ -1688,3 +1688,19 @@ a.btn {
 .statusSeg button {
 	flex: 1;
 }
+
+/* ranking share controls + the public page */
+.btn.quiet {
+	background: none;
+	border-color: transparent;
+	color: var(--muted);
+}
+.btn.quiet:hover {
+	color: var(--strong);
+}
+.toolbar.rank-bar h1 .pdot {
+	width: 10px;
+	height: 10px;
+	margin-right: 10px;
+	vertical-align: middle;
+}
