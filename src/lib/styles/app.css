@@ -334,24 +334,54 @@ main {
 .bar:hover {
 	background: color-mix(in srgb, var(--c) 24%, var(--panel2));
 }
-/* paused / dropped stretches end with a marker; dropped is dimmed */
-.bar .bend {
+/* paused / dropped stretches end with a status chip; dropped turns grey */
+.bar .btag,
+.bar .bicon {
 	margin-left: auto;
 	flex: none;
-	color: var(--muted);
-	font-weight: 800;
-	font-size: 10px;
-	padding-left: 4px;
+	border-radius: 3px;
+	background: color-mix(in srgb, var(--c) 30%, transparent);
+	color: var(--strong);
 }
-.bar .be + .bend {
-	margin-left: 6px;
+.bar .be + .btag,
+.bar .be + .bicon {
+	margin-left: 0;
+}
+.bar .btag {
+	font-size: 9px;
+	font-weight: 800;
+	letter-spacing: 0.6px;
+	text-transform: uppercase;
+	padding: 2px 6px;
+	line-height: 1.2;
+}
+.bar .bicon {
+	width: 14px;
+	height: 14px;
+	border-radius: 50%;
+	display: grid;
+	place-items: center;
+}
+.bar .bicon svg {
+	width: 8px;
+	height: 8px;
+	fill: currentColor;
+	stroke: currentColor;
+	stroke-width: 1.6;
+	stroke-linecap: round;
 }
 .bar.dropped {
-	opacity: 0.6;
+	background: color-mix(in srgb, var(--muted) 8%, var(--panel2));
+	border-left-color: var(--muted);
+	color: var(--muted);
 }
-.bar.dropped .bt {
-	text-decoration: line-through;
-	text-decoration-color: color-mix(in srgb, var(--strong) 50%, transparent);
+.bar.dropped.cl {
+	border-left: 0;
+}
+.bar.dropped .btag,
+.bar.dropped .bicon {
+	background: var(--line);
+	color: var(--muted);
 }
 .bar .bt {
 	overflow: hidden;
@@ -1139,6 +1169,14 @@ main {
 		border-radius: 3px;
 		box-shadow: none;
 		background: color-mix(in srgb, var(--c) 75%, var(--panel2));
+	}
+	/* phone month bars are thin lines: no chip, dropped is a grey line */
+	.wk .bar .btag,
+	.wk .bar .bicon {
+		display: none;
+	}
+	.wk .bar.dropped {
+		background: color-mix(in srgb, var(--muted) 45%, var(--panel2));
 	}
 	.wk .bar.cl,
 	.wk .bar.cr {

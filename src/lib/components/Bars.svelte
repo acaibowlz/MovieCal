@@ -41,8 +41,8 @@
 		{#if rich && s.span > 1}
 			<span class="be">
 				{#if e.status === 'watching'}watching
-				{:else if e.status === 'paused'}paused
-				{:else if e.status === 'dropped' && !rated.length}dropped
+				{:else if e.status === 'paused' || (e.status === 'dropped' && !rated.length)}
+					<!-- the status chip says it -->
 				{:else if rated.length === 1}<span class="stars">{stars(e.ratings[rated[0]])}</span>
 				{:else}
 					{#each rated as k (k)}
@@ -56,7 +56,23 @@
 			</span>
 		{/if}
 		{#if !s.contRight && (e.status === 'paused' || e.status === 'dropped')}
-			<span class="bend" aria-label={e.status}>{e.status === 'paused' ? '‖' : '✕'}</span>
+			<!-- a word where it fits; an icon on one-day bars -->
+			{#if s.span > 1}
+				<span class="btag">{e.status}</span>
+			{:else}
+				<span class="bicon" aria-label={e.status}>
+					{#if e.status === 'paused'}
+						<svg viewBox="0 0 8 8" aria-hidden="true">
+							<rect x="1" y="1" width="2" height="6" rx=".6" />
+							<rect x="5" y="1" width="2" height="6" rx=".6" />
+						</svg>
+					{:else}
+						<svg viewBox="0 0 8 8" aria-hidden="true">
+							<path d="M1.5 1.5l5 5M6.5 1.5l-5 5" />
+						</svg>
+					{/if}
+				</span>
+			{/if}
 		{/if}
 	</button>
 {/each}
