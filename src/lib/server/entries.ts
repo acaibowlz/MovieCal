@@ -20,7 +20,7 @@ async function ensureUsers(): Promise<User[]> {
 	return rows;
 }
 
-/** Entries overlapping [from, to] (dates as YYYY-MM-DD) watched by `who` (a user key or 'together'). */
+/** Entries overlapping [from, to] (dates as YYYY-MM-DD) for a view: a person (incl. their Together entries) or 'together'. */
 export async function entriesInRange(from: string, to: string, who: string): Promise<CalEntry[]> {
 	const rows = await db.query.entries.findMany({
 		where: and(
@@ -31,7 +31,11 @@ export async function entriesInRange(from: string, to: string, who: string): Pro
 		orderBy: [entries.startedOn, entries.id]
 	});
 
-	const mine = rows.filter((r) => whoOf(r.viewers.map((v) => v.user)) === who);
+	// a person's view includes what they watched together; the Together view only joint entries
+	const mine = rows.filter((r) => {
+		const entryWho = whoOf(r.viewers.map((v) => v.user));
+		return who === 'together' ? entryWho === 'together' : r.viewers.some((v) => v.user.key === who);
+	});
 	const titleIds = [...new Set(mine.map((r) => r.titleId))];
 	const counts = titleIds.length
 		? await db
@@ -56,7 +60,7 @@ export async function entriesInRange(from: string, to: string, who: string): Pro
 		season: r.season,
 		start: r.startedOn,
 		end: r.finishedOn,
-		who,
+		who: whoOf(r.viewers.map((v) => v.user)),
 		ratings: Object.fromEntries(r.viewers.map((v) => [v.user.key, v.rating])),
 		notes: Object.fromEntries(r.viewers.map((v) => [v.user.key, v.note])),
 		timesLogged: timesLogged.get(r.titleId) ?? 1

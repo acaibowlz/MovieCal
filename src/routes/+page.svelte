@@ -52,8 +52,11 @@
 		const minutes =
 			f.reduce((a, e) => a + (e.runtime ?? 0), 0) +
 			s.reduce((a, e) => a + (e.runtime ?? 0) * (e.episodes ?? 0), 0);
+		// a person's view averages only their own ratings
 		const rs = [...f, ...s].flatMap((e) =>
-			Object.values(e.ratings).filter((r): r is number => !!r)
+			(data.who === 'together' ? Object.values(e.ratings) : [e.ratings[data.who]]).filter(
+				(r): r is number => !!r
+			)
 		);
 		return {
 			films: f.length,
@@ -85,8 +88,9 @@
 
 	async function saved(r: { who: Who; date: string; title: string }, edited: boolean) {
 		close();
-		// jump to where the entry landed so it is visible
-		await nav({ who: r.who, date: r.date });
+		// jump to where the entry landed; a person's view already shows their Together entries
+		const visibleHere = r.who === data.who || (r.who === 'together' && data.who !== 'together');
+		await nav({ who: visibleHere ? data.who : r.who, date: r.date });
 		say(`${edited ? 'Updated' : 'Logged'} ${r.title} (${whoLabel(r.who, data.people)})`);
 	}
 
