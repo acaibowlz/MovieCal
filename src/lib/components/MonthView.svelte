@@ -50,6 +50,12 @@
 		}
 		return rows;
 	});
+	// bar slot only when the month has series; then every week keeps it so posters line up
+	const rowsTemplate = $derived(
+		weeks.some((w) => w.weekSeries.length)
+			? 'var(--r-num) 0px var(--r-bar) 0px 1fr'
+			: 'var(--r-num) 1fr'
+	);
 	const isPhone = () => matchMedia('(max-width:720px)').matches;
 </script>
 
@@ -58,10 +64,7 @@
 </div>
 <div class="month">
 	{#each weeks as w (w.ws.getTime())}
-		<div
-			class={['wk', { empty: !w.hasFilms }]}
-			style="grid-template-rows:var(--r-num) 0px var(--r-bar) 0px 1fr"
-		>
+		<div class={['wk', { empty: !w.hasFilms }]} style:grid-template-rows={rowsTemplate}>
 			{#each w.days as day, i (day.ds)}
 				<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 				<div
