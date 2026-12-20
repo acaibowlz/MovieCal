@@ -48,8 +48,10 @@
 
 <!-- desktop: 7 columns; the bar slot is only reserved when the week has series -->
 <div
-	class={['week', { 'has-series': series.length > 0 }]}
-	style="grid-template-rows:auto {series.length ? '0px 26px 0px ' : ''}1fr"
+	class="week"
+	style:grid-template-rows={series.length
+		? 'auto var(--bars-out) var(--r-bar) var(--bars-out) 1fr'
+		: 'auto var(--bars-out) 1fr'}
 >
 	{#each days as day (day.ds)}
 		{const canAdd = $derived(day.ds <= iso(today))}

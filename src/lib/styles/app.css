@@ -5,8 +5,11 @@
 	--radius: 6px;
 	--r-num: 20px;
 	--r-bar: 20px;
-	--bar-step: 24px;
-} /* month grid: day-number row, bar height, bar stacking step */
+	/* series bar spacing, shared by month and week: */
+	--bars-out: 8px; /* date → first bar, last bar → poster (and date → poster with no bars) */
+	--bars-in: 4px; /* between stacked bars */
+	--bar-step: calc(var(--r-bar) + var(--bars-in));
+}
 * {
 	box-sizing: border-box;
 }
@@ -213,7 +216,7 @@ main {
 	display: grid;
 	grid-template-columns: repeat(7, minmax(0, 1fr));
 	column-gap: 6px;
-	row-gap: 4px;
+	row-gap: 0; /* vertical spacing comes from the --bars-out rows */
 	--pw: calc((100cqi - 36px) / 7 - 14px);
 } /* poster width = full inner width of a day cell */
 .day {
@@ -268,7 +271,7 @@ main {
 	grid-template-columns: 1fr;
 	gap: 6px;
 	/* extra series bars push the poster down instead of covering it */
-	padding-top: calc(2px + var(--stack, 0) * var(--bar-step));
+	padding-top: calc(var(--stack, 0) * var(--bar-step));
 	position: relative;
 	min-height: calc(var(--pw) * 1.5 + 2px);
 } /* room for one row of posters in every cell */
@@ -435,14 +438,10 @@ main {
 	display: grid;
 	grid-template-columns: repeat(7, minmax(0, 1fr));
 	column-gap: 10px;
-	row-gap: 4px;
+	row-gap: 0;
 	min-height: 520px;
-	--bar-step: 30px; /* 26px bar + 4px between lanes */
-	--wpad: 4px; /* date → first poster when the week has no series */
-}
-/* with series: bars sit 8px under the date (two row gaps) and posters 8px under the last bar */
-.week.has-series {
-	--wpad: 0px;
+	--r-bar: 26px;
+	--bar-step: calc(var(--r-bar) + var(--bars-in));
 }
 .wcol {
 	grid-row: 1/-1;
@@ -485,10 +484,10 @@ main {
 	display: flex;
 	flex-direction: column;
 	gap: 10px;
-	padding-top: calc(var(--wpad, 4px) + var(--stack, 0) * var(--bar-step));
+	padding-top: calc(var(--stack, 0) * var(--bar-step));
 }
 .week .bar {
-	height: 26px;
+	height: var(--r-bar);
 	font-size: 12px;
 	margin-left: 6px;
 	margin-right: 6px;
@@ -1066,7 +1065,9 @@ main {
 	:root {
 		--r-num: 16px;
 		--r-bar: 6px;
-		--bar-step: 8px;
+		--bars-out: 4px;
+		--bars-in: 2px;
+		--bar-step: calc(var(--r-bar) + var(--bars-in));
 	}
 	header {
 		padding: 10px 14px;
@@ -1141,7 +1142,6 @@ main {
 	}
 	.wk {
 		column-gap: 2px;
-		row-gap: 2px;
 		--pw: calc((100cqi - 12px) / 7 - 6px);
 	}
 	.wk.empty {

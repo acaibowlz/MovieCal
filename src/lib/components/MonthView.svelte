@@ -53,7 +53,9 @@
 	});
 	// bar slot only in weeks that have a series bar
 	const rowsTemplate = (hasSeries: boolean) =>
-		hasSeries ? 'var(--r-num) 0px var(--r-bar) 0px 1fr' : 'var(--r-num) 0px 1fr';
+		hasSeries
+			? 'var(--r-num) var(--bars-out) var(--r-bar) var(--bars-out) 1fr'
+			: 'var(--r-num) var(--bars-out) 1fr';
 	const isPhone = () => matchMedia('(max-width:720px)').matches;
 </script>
 
