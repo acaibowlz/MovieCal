@@ -54,7 +54,7 @@
 	const rowsTemplate = $derived(
 		weeks.some((w) => w.weekSeries.length)
 			? 'var(--r-num) 0px var(--r-bar) 0px 1fr'
-			: 'var(--r-num) 1fr'
+			: 'var(--r-num) 0px 1fr'
 	);
 	const isPhone = () => matchMedia('(max-width:720px)').matches;
 </script>
