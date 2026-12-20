@@ -234,7 +234,7 @@
 
   /* ---------- people ---------- */
   .who{position:absolute;top:calc(4px + var(--stack,0) * var(--bar-step));left:4px;display:flex;gap:2px}
-  .wfilms .who{top:calc(4px + var(--stack,0) * 30px - 10px)}
+  .wfilms .wcard:not(:first-child) .who{top:4px}   /* only the top poster can sit under stacked bars */
   .who i{width:8px;height:8px;border-radius:50%;display:block;box-shadow:0 0 0 1.5px var(--badge-bg)}
   .pdot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:6px;vertical-align:1px}
   .seg.sm button{padding:5px 12px;font-size:12px}
@@ -652,7 +652,9 @@ function renderWeek(){
     ? `${MONTHS[s.getMonth()].slice(0,3)} ${s.getDate()} – ${e.getDate()}, ${e.getFullYear()}`
     : `${MONTHS[s.getMonth()].slice(0,3)} ${s.getDate()} – ${MONTHS[e.getMonth()].slice(0,3)} ${e.getDate()}, ${e.getFullYear()}`;
   const MAX=4, {lane}=packLanes(showsIn(s,e));
-  const all=[]; let html=`<div class="week" style="grid-template-rows:auto 0px 26px 0px 1fr">`;
+  // reserve the bar slot only when the week has series (bars sit in row 3; posters are always the last row)
+  const hasShows = Object.keys(lane).length>0;
+  const all=[]; let html=`<div class="week" style="grid-template-rows:auto ${hasShows?'0px 26px 0px ':''}1fr">`;
   for(let i=0;i<7;i++){
     const d=new Date(s); d.setDate(s.getDate()+i); const ds=iso(d); const F=logsOn(ds); all.push(...F);
     html += `<div class="wcol ${ds===iso(TODAY)?'today':''}" style="grid-column:${i+1}">
