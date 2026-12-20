@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MovieCal — UI mockup</title>
+<style>
+  /* =====================================================================
+     COLOR PALETTE: every color in the app is defined here and nowhere else.
+     Active palette: Terracotta (the :root block below).
+     To switch: edit the :root tokens, or add data-theme="<name>" to <html>
+     to use one of the alternates further down.
+     ===================================================================== */
+  :root{
+    /* surfaces */
+    --bg:#161616;        /* page background */
+    --head:#111111;      /* top bar */
+    --panel:#1f1f1f;     /* cards, calendar cells, modals */
+    --panel2:#282828;    /* raised / active elements */
+    --line:#343434;      /* borders, dividers */
+    --cell:#262626;      /* empty heatmap day */
+    /* text */
+    --strong:#fafafa;    /* headings, emphasis */
+    --text:#e4e4e4;      /* body text */
+    --muted:#999999;     /* secondary text */
+    --dim:#606060;       /* hints, disabled */
+    /* brand */
+    --accent:#c9826f;    /* primary actions, today, heatmap */
+    --on-accent:#200c07; /* text on accent */
+    --star:#9db59a;      /* rating stars */
+    --star-off:#444444;  /* empty stars */
+    /* people */
+    --who-hank:#e0b85c;  /* Hank */
+    --who-lala:#d98a98;  /* Lala */
+    --who-together:#7db5ab; /* Together */
+    /* logo dots = people colors: mustard -> rose -> teal */
+    --dot1:var(--who-hank); --dot2:var(--who-lala); --dot3:var(--who-together);
+    /* status & effects */
+    --danger:#e5736b;
+    --scrim:rgba(8,8,8,.7);
+    --shadow:rgba(0,0,0,.5);
+    --shadow-soft:rgba(0,0,0,.25);
+    --badge-bg:rgba(0,0,0,.55);  /* outline around who-dots on posters */
+  }
+
+  /* ---- alternate palettes (override only what differs) ---- */
+  [data-theme="ember"]  {--accent:#d9a55a; --on-accent:#1f1405; --star:#d9a55a}
+  [data-theme="velvet"] {--accent:#d98a98; --on-accent:#2a0710; --star:#d9ae82}
+  [data-theme="matcha"] {--accent:#cfd8a8; --on-accent:#1a1d0c; --star:#cfd8a8}
+  [data-theme="glacier"]{--accent:#a9d4ea; --on-accent:#0c1a22; --star:#a9d4ea}
+  [data-theme="slate"]{
+    --bg:#14181c; --head:#101418; --panel:#1c2228; --panel2:#242c34; --line:#2c3440; --cell:#232a32;
+    --strong:#ffffff; --text:#d8e0e8; --muted:#8899aa; --dim:#56657a;
+    --accent:#6cc497; --on-accent:#0b1a10; --star:#6cc497; --star-off:#3a4552;
+  }
+  [data-theme="paper"]{
+    --bg:#f3f3f1; --head:#fafafa; --panel:#ffffff; --panel2:#ebebe9; --line:#dededb; --cell:#e6e6e3;
+    --strong:#111111; --text:#2b2b2b; --muted:#7a7a7a; --dim:#b0b0b0;
+    --accent:#c0714f; --on-accent:#ffffff; --star:#c0714f; --star-off:#d6d6d6;
+    --danger:#c94a40; --scrim:rgba(40,40,40,.35); --shadow:rgba(0,0,0,.15); --shadow-soft:rgba(0,0,0,.08);
+  }
+  /* ===================== end of palette ===================== */
+
+  :root{--radius:6px}
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--text);font:14px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif}
+  button{font:inherit;color:inherit;cursor:pointer}
+  input,textarea{font:inherit;color:var(--text)}
+
+  /* ---------- header ---------- */
+  header{display:flex;align-items:center;gap:16px;padding:14px 28px;border-bottom:1px solid var(--line);background:var(--head);position:sticky;top:0;z-index:5}
+  .logo{font-weight:800;font-size:19px;letter-spacing:-.3px;display:flex;align-items:center;gap:8px}
+  .logo .dots{display:flex;gap:3px}
+  .logo .dots i{width:11px;height:11px;border-radius:50%;display:block}
+  .spacer{flex:1}
+  .seg{display:flex;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:3px}
+  .seg button{background:none;border:0;padding:6px 16px;border-radius:999px;color:var(--muted);font-weight:600;font-size:13px}
+  .seg button.on{background:var(--panel2);color:var(--strong)}
+  .btn{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:7px 12px;font-weight:600;font-size:13px}
+  .btn:hover{border-color:var(--dim)}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+  .btn.primary:hover{filter:brightness(1.08)}
+  .btn.danger{color:var(--danger)}
+  .icon-btn{width:32px;height:32px;padding:0;display:grid;place-items:center}
+
+  /* ---------- toolbar ---------- */
+  .toolbar{display:flex;align-items:center;gap:10px;padding:18px 28px 10px}
+  .toolbar h1{margin:0 8px 0 4px;font-size:24px;font-weight:700;letter-spacing:-.4px;min-width:240px}
+  .stats{display:flex;gap:22px;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.8px}
+  .stats b{display:block;color:var(--strong);font-size:20px;letter-spacing:0;text-transform:none}
+
+  main{padding:8px 28px 40px}
+
+  /* ---------- poster placeholder ---------- */
+  .poster{aspect-ratio:2/3;border-radius:4px;position:relative;overflow:hidden;box-shadow:0 0 0 1px var(--line) inset, 0 2px 6px var(--shadow-soft);display:flex;flex-direction:column;justify-content:flex-end;padding:8%;color:var(--strong)}
+  .poster .pt{font-family:Georgia,serif;font-weight:700;font-size:var(--pfs,12px);line-height:1.05}
+  .poster .py{font-size:calc(var(--pfs,12px)*.7);opacity:.75;margin-top:2px}
+
+  /* ---------- month view ---------- */
+  /* each week is its own grid: row 1 = day numbers, then one row per series lane, last row = film posters.
+     day cells span every row (subgrid) so series bars can lie across them like multi-day events. */
+  .dow{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-bottom:6px;color:var(--dim);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;padding:0 4px}
+  .month{display:flex;flex-direction:column;gap:6px}
+  .month{container-type:inline-size}
+  .wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));column-gap:6px;row-gap:4px;
+      --pw:calc((100cqi - 36px) / 7 - 14px)}   /* poster width = full inner width of a day cell */
+  .day{grid-row:1/-1;display:grid;grid-template-rows:subgrid;background:var(--panel);border:1px solid transparent;border-radius:var(--radius);padding:6px;position:relative;min-width:0}
+  .day.out{opacity:.35}
+  .day.today{border-color:var(--accent)}
+  .day:hover{border-color:var(--line)}
+  .day .num{grid-row:1;font-size:12px;font-weight:700;color:var(--muted);display:flex;gap:6px;align-items:center;height:20px}
+  .day.today .num span{color:var(--accent)}
+  .day .add{margin-left:auto;opacity:0;background:var(--panel2);border:0;border-radius:4px;width:20px;height:20px;line-height:18px;font-size:15px;color:var(--muted);padding:0}
+  .day:hover .add{opacity:1}
+  .day .add:hover{background:var(--accent);color:var(--on-accent)}
+  .sx{font-size:10px;font-weight:700;color:var(--muted);background:var(--panel2);border-radius:3px;padding:1px 4px;cursor:pointer}
+  .sx:hover{color:var(--strong)}
+  .day .posters{grid-row:-2/-1;align-self:start;display:grid;grid-template-columns:1fr;gap:6px;padding-top:2px;position:relative;
+               min-height:calc(var(--pw) * 1.5 + 2px)}   /* room for one row of posters in every cell */
+  .wk.empty{min-height:96px}                     /* week with no films: no poster row reserved */
+  .wk.empty .posters{min-height:0}
+  .day .posters .poster{--pfs:clamp(10px,calc(var(--pw) * .075),16px);cursor:pointer;transition:transform .12s}
+  .day .posters .poster:hover{transform:translateY(-2px);box-shadow:0 0 0 2px var(--accent)}
+  .more{position:absolute;top:calc(8px + var(--stack,0) * 24px);right:6px;z-index:1;font-size:11px;font-weight:700;color:var(--strong);background:var(--badge-bg);border-radius:999px;padding:2px 8px;cursor:pointer}  /* extra films that day */
+  .more:hover{background:var(--accent);color:var(--on-accent)}
+
+  /* ---------- series bars (shared by month + week) ---------- */
+  .bar{position:relative;z-index:2;grid-row:3;align-self:start;margin-top:calc(var(--lane) * 24px);height:20px;margin-left:4px;margin-right:4px;border-radius:4px;
+       box-shadow:0 2px 6px var(--shadow-soft);
+       background:color-mix(in srgb,var(--c) 12%,var(--panel2));border-left:3px solid var(--c);
+       display:flex;align-items:center;gap:6px;padding:0 7px;font-size:11px;font-weight:600;color:var(--strong);white-space:nowrap;overflow:hidden;cursor:pointer;min-width:0}
+  .bar:hover{background:color-mix(in srgb,var(--c) 24%,var(--panel2))}
+  .bar .bt{overflow:hidden;text-overflow:ellipsis;min-width:0}
+  .bar .bs{color:var(--muted);font-weight:700;flex:none}
+  .bar .be{margin-left:auto;flex:none;font-weight:600;color:var(--muted)}
+  .bar.cl{border-left:0;border-top-left-radius:0;border-bottom-left-radius:0;margin-left:0;padding-left:10px}   /* continues from previous week */
+  .bar.cr{border-top-right-radius:0;border-bottom-right-radius:0;margin-right:0}                               /* continues into next week */
+  .bar.live{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 26px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 26px),transparent)} /* still watching */
+
+  /* ---------- week view ---------- */
+  .week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));column-gap:10px;row-gap:4px;min-height:520px}
+  .wcol{grid-row:1/-1;display:grid;grid-template-rows:subgrid;background:var(--panel);border-radius:var(--radius);padding:10px;border:1px solid transparent;min-width:0}
+  .wcol.today{border-color:var(--accent)}
+  .whead{grid-row:1;display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid var(--line);padding-bottom:8px}
+  .whead .d{font-size:26px;font-weight:700;color:var(--strong)}
+  .whead .w{font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);font-weight:700}
+  .wcol.today .whead .d{color:var(--accent)}
+  .wfilms{grid-row:-2/-1;display:flex;flex-direction:column;gap:10px;padding-top:4px}
+  .week .bar{height:26px;font-size:12px;margin-left:6px;margin-right:6px;margin-top:calc(var(--lane) * 30px)}
+  .week .bar.cl{margin-left:0}.week .bar.cr{margin-right:0}
+  .wcard{cursor:pointer;border-radius:4px}
+  .wcard .poster{--pfs:14px}
+  .wcard:hover .poster{box-shadow:0 0 0 2px var(--accent)}
+  .wcard .meta{margin-top:6px}
+  .wcard .meta .t{font-weight:700;color:var(--strong);font-size:13px}
+  .wcard .meta .t small{font-weight:400;color:var(--muted)}
+  .stars{color:var(--star);font-size:12px;letter-spacing:1px}
+  .wempty{flex:1;display:grid;place-items:center;color:var(--dim);font-size:12px;border:1px dashed var(--line);border-radius:4px;cursor:pointer;min-height:40px}
+  .wempty:hover{color:var(--text);border-color:var(--dim)}
+
+  /* ---------- year view ---------- */
+  .year{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+  .ym{background:var(--panel);border-radius:var(--radius);padding:12px;cursor:pointer;border:1px solid transparent}
+  .ym:hover{border-color:var(--line)}
+  .ym.cur{border-color:var(--accent)}
+  .ym h3{margin:0 0 8px;font-size:13px;display:flex;justify-content:space-between;font-weight:700}
+  .ym h3 span{color:var(--muted);font-weight:600}
+  .ygrid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+  .yd{aspect-ratio:1;border-radius:3px;background:var(--cell);font-size:9px;display:grid;place-items:center;color:transparent}
+  .yd.blank{background:none}
+  .yd.l1{background:color-mix(in srgb,var(--accent) 35%,var(--cell))}.yd.l2{background:color-mix(in srgb,var(--accent) 68%,var(--cell))}.yd.l3{background:var(--accent)}
+  .yd.t{box-shadow:0 0 0 1px var(--strong) inset}
+  .ystrip{display:flex;gap:3px;margin-top:10px;height:46px;overflow:hidden}
+  .ystrip .poster{height:46px;width:auto;flex:none;padding:0}
+  .ystrip .poster .pt,.ystrip .poster .py{display:none}
+  .legend{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:11px;margin:16px 0 0;justify-content:flex-end}
+  .legend .yd{width:12px;height:12px}
+
+  /* ---------- modals ---------- */
+  .scrim{position:fixed;inset:0;background:var(--scrim);display:none;align-items:flex-start;justify-content:center;padding-top:10vh;z-index:20;backdrop-filter:blur(2px)}
+  .scrim.open{display:flex}
+  .modal{background:var(--panel);border:1px solid var(--line);border-radius:10px;width:560px;max-width:94vw;box-shadow:0 20px 60px var(--shadow)}
+  .modal header{position:static;background:none;padding:14px 18px;border-bottom:1px solid var(--line)}
+  .modal header h2{margin:0;font-size:16px}
+  .modal .body{padding:18px;display:flex;gap:18px}
+  .modal .foot{padding:12px 18px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:flex-end}
+  .x{background:none;border:0;color:var(--muted);font-size:20px;line-height:1}
+  .field{display:flex;flex-direction:column;gap:5px;margin-bottom:14px}
+  .field label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;font-weight:700}
+  .field input[type=text],.field input[type=date],.field textarea{background:var(--bg);border:1px solid var(--line);border-radius:var(--radius);padding:9px 11px;outline:none;width:100%}
+  .field input:focus,.field textarea:focus{border-color:var(--accent)}
+  .field textarea{resize:vertical;min-height:64px}
+  .row{display:flex;gap:14px;align-items:flex-end}
+  .row .field{flex:1}
+  .ac{position:relative}
+  .ac-list{position:absolute;left:0;right:0;top:100%;margin-top:4px;background:var(--panel2);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;z-index:3;box-shadow:0 10px 30px var(--shadow);display:none}
+  .ac-list.open{display:block}
+  .ac-item{display:flex;gap:10px;align-items:center;padding:6px 10px;cursor:pointer}
+  .ac-item .poster{width:26px;padding:0;flex:none}
+  .ac-item .poster .pt,.ac-item .poster .py{display:none}
+  .ac-item .t{color:var(--strong);font-weight:600}
+  .ac-item .t mark{background:none;color:var(--accent)}
+  .ac-item .t small{color:var(--muted);font-weight:400}
+  .ac-item .s{font-size:11px;color:var(--muted)}
+  .ac-item.hl{background:color-mix(in srgb,var(--accent) 14%,var(--panel2))}
+  .ac-foot{font-size:10px;color:var(--dim);padding:5px 10px;border-top:1px solid var(--line);text-align:right}
+  .sel-poster{width:130px;flex:none}
+  .sel-poster .poster{--pfs:15px}
+  .sel-poster .empty{aspect-ratio:2/3;border:1px dashed var(--line);border-radius:4px;display:grid;place-items:center;color:var(--dim);font-size:12px;text-align:center;padding:10px}
+  .rate{display:flex;align-items:center;gap:2px;font-size:24px;user-select:none}
+  .rate span{cursor:pointer;color:var(--star-off);position:relative;width:24px;display:inline-block;line-height:1}
+  .rate span.full{color:var(--star)}
+  .rate span.half{background:linear-gradient(90deg,var(--star) 50%,var(--star-off) 50%);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .rate .clear{font-size:12px;color:var(--muted);margin-left:8px;width:auto}
+  .flex1{flex:1;min-width:0}
+  .chk{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:13px;margin:-4px 0 14px;cursor:pointer}
+  .chk input{accent-color:var(--accent)}
+  .field select{background:var(--bg);border:1px solid var(--line);border-radius:var(--radius);padding:9px 8px;outline:none;color:var(--text);font:inherit;width:100%}
+  .field input:disabled{opacity:.4}
+  .tag{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);border:1px solid var(--line);border-radius:3px;padding:0 4px;margin-left:6px;vertical-align:1px}
+
+  .detail .body{gap:20px}
+  .detail .info h2{margin:0 0 2px;font-size:22px;color:var(--strong)}
+  .detail .info h2 small{font-weight:400;color:var(--muted);font-size:16px}
+  .detail .info .by{color:var(--muted);margin-bottom:12px}
+  .detail .kv{display:grid;grid-template-columns:90px 1fr;gap:6px 10px;font-size:13px;margin-bottom:12px}
+  .detail .kv dt{color:var(--muted)}
+  .detail .kv dd{margin:0}
+  .detail .note{background:var(--bg);border-radius:var(--radius);padding:10px 12px;color:var(--text);font-style:italic}
+  .daylist{display:flex;flex-direction:column;gap:10px;width:100%}
+  .daylist .it{display:flex;gap:12px;align-items:center;cursor:pointer;padding:6px;border-radius:6px}
+  .daylist .it:hover{background:var(--panel2)}
+  .daylist .poster{width:46px;padding:0}
+  .daylist .poster .pt,.daylist .poster .py{display:none}
+
+  /* ---------- people ---------- */
+  .who{position:absolute;top:calc(4px + var(--stack,0) * 24px);left:4px;display:flex;gap:2px}
+  .wfilms .who{top:calc(4px + var(--stack,0) * 30px - 10px)}
+  .who i{width:8px;height:8px;border-radius:50%;display:block;box-shadow:0 0 0 1.5px var(--badge-bg)}
+  .pdot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:6px;vertical-align:1px}
+  .seg.sm button{padding:5px 12px;font-size:12px}
+  .me{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:13px;background:var(--panel2);color:var(--strong);box-shadow:0 0 0 1px var(--line)}
+  .whoSeg{display:flex;gap:6px}
+  .whoSeg button{flex:1;background:var(--bg);border:1px solid var(--line);border-radius:var(--radius);padding:8px 10px;color:var(--muted);font-weight:600;font-size:13px}
+  .whoSeg button.on{border-color:var(--accent);color:var(--strong);background:color-mix(in srgb,var(--accent) 10%,var(--bg))}
+  .rates{display:flex;flex-direction:column;gap:6px}
+  .rate .rname{font-size:12px;font-weight:700;width:auto;cursor:default;min-width:40px;margin-right:14px;display:inline-block}
+  .prs{display:flex;flex-wrap:wrap;gap:2px 10px;font-size:12px}
+  .prs b{font-size:11px;margin-right:3px}
+  .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--accent);color:var(--on-accent);font-weight:700;padding:10px 18px;border-radius:999px;transition:transform .25s;z-index:30}
+  .toast.show{transform:translateX(-50%) translateY(0)}
+  .mocknote{position:fixed;bottom:12px;right:14px;font-size:11px;color:var(--dim)}
+  kbd{background:var(--panel2);border:1px solid var(--line);border-radius:3px;padding:0 4px;font-size:11px}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo"><span class="dots"><i style="background:var(--dot1)"></i><i style="background:var(--dot2)"></i><i style="background:var(--dot3)"></i></span>MovieCal</div>
+  <div class="spacer"></div>
+  <div class="seg" id="viewSeg">
+    <button data-v="week">Week</button>
+    <button data-v="month" class="on">Month</button>
+    <button data-v="year">Year</button>
+  </div>
+  <button class="btn primary" id="logBtn">+ Log</button>
+  <div class="me" title="Signed in as Hank">H</div>
+</header>
+
+<div class="toolbar">
+  <button class="btn icon-btn" id="prev" title="Previous (←)">‹</button>
+  <button class="btn icon-btn" id="next" title="Next (→)">›</button>
+  <button class="btn" id="todayBtn">Today</button>
+  <h1 id="title"></h1>
+  <div class="seg sm" id="whoFilter">
+    <button data-f="hank" class="on"><span class="pdot" style="background:var(--who-hank)"></span>Hank</button>
+    <button data-f="lala"><span class="pdot" style="background:var(--who-lala)"></span>Lala</button>
+    <button data-f="together"><span class="pdot" style="background:var(--who-together)"></span>Together</button>
+  </div>
+  <div class="spacer"></div>
+  <div class="stats" id="stats"></div>
+</div>
+
+<main id="main"></main>
+
+<!-- Log modal -->
+<div class="scrim" id="logScrim">
+  <div class="modal">
+    <header><h2 id="logTitle">Log a film</h2><div class="spacer"></div><button class="x" data-close>×</button></header>
+    <div class="body">
+      <div class="sel-poster" id="selPoster"><div class="empty">Search for a title</div></div>
+      <div class="flex1">
+        <div class="field ac">
+          <label>Title</label>
+          <input type="text" id="q" placeholder="Search films and series…" autocomplete="off">
+          <div class="ac-list" id="acList"></div>
+        </div>
+        <div class="field">
+          <label>Who watched</label>
+          <div class="whoSeg" id="whoIn">
+            <button data-w="hank"><span class="pdot" style="background:var(--who-hank)"></span>Hank</button>
+            <button data-w="lala"><span class="pdot" style="background:var(--who-lala)"></span>Lala</button>
+            <button data-w="together"><span class="pdot" style="background:var(--who-together)"></span>Together</button>
+          </div>
+        </div>
+        <div class="row" id="filmFields">
+          <div class="field"><label>Watched on</label><input type="date" id="dateIn"></div>
+        </div>
+        <div id="seriesFields" hidden>
+          <div class="row">
+            <div class="field" style="flex:0 0 86px"><label>Season</label><select id="seasonIn"></select></div>
+            <div class="field"><label>Started</label><input type="date" id="startIn"></div>
+            <div class="field"><label>Finished</label><input type="date" id="endIn"></div>
+          </div>
+          <label class="chk"><input type="checkbox" id="liveIn"> Still watching</label>
+        </div>
+        <div class="field">
+          <label>Rating</label>
+          <div class="rates" id="rates"></div>
+        </div>
+        <div class="field"><label>Notes</label><textarea id="noteIn" placeholder="Where, with whom, thoughts…"></textarea></div>
+      </div>
+    </div>
+    <div class="foot">
+      <button class="btn" data-close>Cancel</button>
+      <button class="btn primary" id="saveBtn">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Detail modal -->
+<div class="scrim" id="detScrim">
+  <div class="modal detail">
+    <header><h2 id="detHead">Diary entry</h2><div class="spacer"></div><button class="x" data-close>×</button></header>
+    <div class="body" id="detBody"></div>
+    <div class="foot" id="detFoot"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<div class="mocknote">UI mockup · fake data · <kbd>←</kbd><kbd>→</kbd> navigate · <kbd>W</kbd><kbd>M</kbd><kbd>Y</kbd> views · <kbd>N</kbd> log · signed in as Hank</div>
+
+<script>
+/* ---------------- mock data (would come from TMDB/OMDb + Postgres) ---------------- */
+const MOVIES = [
+  ["Past Lives",2023,"Celine Song",105],["Aftersun",2022,"Charlotte Wells",102],["Perfect Days",2023,"Wim Wenders",124],
+  ["Anatomy of a Fall",2023,"Justine Triet",151],["The Zone of Interest",2023,"Jonathan Glazer",105],["Dune: Part Two",2024,"Denis Villeneuve",166],
+  ["Dune",2021,"Denis Villeneuve",155],["Dune",1984,"David Lynch",137],["Challengers",2024,"Luca Guadagnino",131],["Anora",2024,"Sean Baker",139],
+  ["The Brutalist",2024,"Brady Corbet",215],["Conclave",2024,"Edward Berger",120],["The Substance",2024,"Coralie Fargeat",141],
+  ["Oppenheimer",2023,"Christopher Nolan",180],["Interstellar",2014,"Christopher Nolan",169],["Inception",2010,"Christopher Nolan",148],
+  ["Parasite",2019,"Bong Joon Ho",132],["Memories of Murder",2003,"Bong Joon Ho",131],["In the Mood for Love",2000,"Wong Kar-wai",98],
+  ["Chungking Express",1994,"Wong Kar-wai",102],["Spirited Away",2001,"Hayao Miyazaki",125],["The Boy and the Heron",2023,"Hayao Miyazaki",124],
+  ["Drive My Car",2021,"Ryusuke Hamaguchi",179],["Evil Does Not Exist",2023,"Ryusuke Hamaguchi",106],["Portrait of a Lady on Fire",2019,"Céline Sciamma",122],
+  ["Before Sunrise",1995,"Richard Linklater",101],["Before Sunset",2004,"Richard Linklater",80],["Before Midnight",2013,"Richard Linklater",109],
+  ["Mad Max: Fury Road",2015,"George Miller",120],["Furiosa: A Mad Max Saga",2024,"George Miller",148],["Blade Runner",1982,"Ridley Scott",117],
+  ["Blade Runner 2049",2017,"Denis Villeneuve",164],["Arrival",2016,"Denis Villeneuve",116],["Sicario",2015,"Denis Villeneuve",121],
+  ["The Godfather",1972,"Francis Ford Coppola",175],["The Godfather Part II",1974,"Francis Ford Coppola",202],["Heat",1995,"Michael Mann",170],
+  ["Whiplash",2014,"Damien Chazelle",106],["La La Land",2016,"Damien Chazelle",128],["Babylon",2022,"Damien Chazelle",189],
+  ["Everything Everywhere All at Once",2022,"Daniels",139],["Decision to Leave",2022,"Park Chan-wook",138],["Oldboy",2003,"Park Chan-wook",120],
+  ["The Handmaiden",2016,"Park Chan-wook",145],["Poor Things",2023,"Yorgos Lanthimos",141],["The Favourite",2018,"Yorgos Lanthimos",119],
+  ["Kinds of Kindness",2024,"Yorgos Lanthimos",164],["Seven Samurai",1954,"Akira Kurosawa",207],["Ran",1985,"Akira Kurosawa",162],
+  ["Tokyo Story",1953,"Yasujirō Ozu",136],["Paris, Texas",1984,"Wim Wenders",145],["Fallen Leaves",2023,"Aki Kaurismäki",81],
+  ["Nosferatu",2024,"Robert Eggers",132],["Nosferatu",1922,"F. W. Murnau",94],["The Lighthouse",2019,"Robert Eggers",109],
+].map(([t,y,d,rt],i)=>({id:i+1,t,y,d,rt,h:(i*47+y)%360}));
+MOVIES.forEach(m=>m.kind='movie');
+// [title, first year, last year (null = still running), network, seasons, episodes/season, minutes/episode]
+const SERIES = [
+  ["The Bear",2022,null,"FX",4,10,32],["Severance",2022,null,"Apple TV+",2,10,52],["Shōgun",2024,null,"FX",1,10,60],
+  ["Succession",2018,2023,"HBO",4,10,62],["The Last of Us",2023,null,"HBO",2,9,55],["Fleabag",2016,2019,"BBC",2,6,26],
+  ["Dark",2017,2020,"Netflix",3,9,55],["Slow Horses",2022,null,"Apple TV+",4,6,46],["Arcane",2021,2024,"Netflix",2,9,40],
+  ["Better Call Saul",2015,2022,"AMC",6,10,50],["Mad Men",2007,2015,"AMC",7,13,47],["Normal People",2020,2020,"Hulu",1,12,30],
+  ["Mr. Robot",2015,2019,"USA",4,10,50],["Chernobyl",2019,2019,"HBO",1,5,65],["True Detective",2014,null,"HBO",4,8,60],
+  ["Andor",2022,2025,"Disney+",2,12,45],["Shrinking",2023,null,"Apple TV+",2,10,32],["Pachinko",2022,2024,"Apple TV+",2,8,55],
+].map(([t,sy,ey,net,seasons,eps,rt],i)=>({id:1001+i,kind:'tv',t,sy,ey,net,seasons,eps,rt,
+  y: ey===null ? `${sy}–` : ey===sy ? `${sy}` : `${sy}–${ey}`, h:(i*61+sy)%360}));
+const byId = Object.fromEntries([...MOVIES,...SERIES].map(m=>[m.id,m]));
+
+const TODAY = new Date(2026,11,20); // pretend "today"
+const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const parse = s => { const [y,m,d]=s.split('-').map(Number); return new Date(y,m-1,d)};
+
+/* ---------------- people ---------------- */
+const PEOPLE = {hank:{name:'Hank',ini:'H'}, lala:{name:'Lala',ini:'L'}};
+const ME = 'hank';                                   // would come from the session
+const peopleOf = who => who==='together' ? ['hank','lala'] : [who];
+const WHO_LABEL = {hank:'Hank', lala:'Lala', together:'Together'};
+
+// seed diary entries across 2026
+let seq=1, logs=[];
+(function seed(){
+  let r=7; const rnd=()=> (r=(r*9301+49297)%233280)/233280;
+  for(let doy=0; doy<354; doy++){
+    const d=new Date(2026,0,1+doy); const p=rnd();
+    const n = p<.62?0 : p<.86?1 : p<.96?2 : 3 + (rnd()<.3?1:0);
+    for(let k=0;k<n;k++){
+      const m=MOVIES[Math.floor(rnd()*MOVIES.length)];
+      const q=rnd(), who = q<.45?'together' : q<.75?'hank' : 'lala';
+      const rt=()=>Math.max(1.5,Math.round((rnd()*3.5+1.5)*2)/2), ratings={};
+      peopleOf(who).forEach(p=>ratings[p]=rt());
+      logs.push({id:seq++, movie:m.id, date:iso(d), who, ratings, note: rnd()<.25 ? ["Cinema, front row.","With friends at home.","Holds up.","Better than I remembered.","Fell asleep for 10 min, need to rewatch."][Math.floor(rnd()*5)] : ""});
+    }
+  }
+})();
+
+// seed series: each one is a span (started → finished, or still watching)
+let shows=[];
+(function seedSeries(){
+  let r=11; const rnd=()=> (r=(r*9301+49297)%233280)/233280;
+  const rt=()=>Math.max(2,Math.round((rnd()*3+2)*2)/2);
+  const add=(who,sr,season,start,end)=>{ const ratings={}; if(end) peopleOf(who).forEach(p=>ratings[p]=rt());
+    shows.push({id:seq++, series:sr.id, season, start:iso(start), end:end?iso(end):null, who, ratings, note:''}); };
+  for(const who of ['hank','lala','together']){
+    let day = Math.floor(rnd()*8);
+    while(day < 338){
+      const sr=SERIES[Math.floor(rnd()*SERIES.length)], len=2+Math.floor(rnd()*14);
+      add(who, sr, 1+Math.floor(rnd()*sr.seasons), new Date(2026,0,1+day), new Date(2026,0,1+day+len-1));
+      day += len + Math.floor(rnd()*16) - 4;            // sometimes overlaps the previous one
+    }
+  }
+  add('together', byId[1002], 2, new Date(2026,11,14), null);   // still watching
+  add('hank',     byId[1008], 4, new Date(2026,11,17), null);
+})();
+
+/* ---------------- state ---------------- */
+// remember the last selected person-view and calendar view (real app: a cookie, so SSR can read it)
+const saved = JSON.parse(localStorage.getItem('mc-view')||'{}');
+let view = saved.view || 'month', cursor=new Date(TODAY), filter = saved.filter || ME;   // filter: hank | lala | together
+const $ = s=>document.querySelector(s);
+const MONTHS=["January","February","March","April","May","June","July","August","September","October","November","December"];
+const DOW=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+// each view is exclusive: Hank = Hank solo, Lala = Lala solo, Together = together only
+const visible = l => l.who===filter;
+const V = () => logs.filter(visible);
+const logsOn = ds => V().filter(l=>l.date===ds);
+const VS = () => shows.filter(visible);
+const sEnd = s => s.end ? parse(s.end) : TODAY;                 // ongoing spans run to today
+const dayDiff = (a,b) => Math.round((b-a)/864e5);
+const showsIn = (a,b) => VS().filter(s => parse(s.start)<=b && sEnd(s)>=a);
+// greedy lane packing, so a series keeps the same row for the whole range
+function packLanes(list){
+  const ends=[], lane={};
+  [...list].sort((a,b)=> a.start.localeCompare(b.start) || sEnd(b)-sEnd(a)).forEach(s=>{
+    let i=ends.findIndex(e=>e<parse(s.start)); if(i<0){ i=ends.length; ends.push(0); }
+    ends[i]=sEnd(s); lane[s.id]=i;
+  });
+  return {lane, count:ends.length};
+}
+function inlineStars(l){
+  const ps=peopleOf(l.who).filter(p=>l.ratings[p]); if(!ps.length) return '';
+  return ps.length===1 ? `<span class="stars">${stars(l.ratings[ps[0]])}</span>`
+    : ps.map(p=>`<b style="color:var(--who-${p});font-size:10px">${PEOPLE[p].ini}</b><span class="stars">${stars(l.ratings[p])}</span>`).join(' ');
+}
+// bars for one row of 7 days starting at rowStart
+function barsHTML(rowStart, lane, maxLanes, rich){
+  const rowEnd=new Date(rowStart); rowEnd.setDate(rowEnd.getDate()+6);
+  return showsIn(rowStart,rowEnd).filter(s=>lane[s.id]<maxLanes).map(s=>{
+    const sr=byId[s.series], st=parse(s.start), en=sEnd(s);
+    const a = st<rowStart ? rowStart : st, b = en>rowEnd ? rowEnd : en;
+    const cls = [st<rowStart?'cl':'', en>rowEnd?'cr':'', (!s.end && b>=TODAY)?'live':''].join(' ');
+    const tail = rich && dayDiff(a,b)>0 ? (s.end ? inlineStars(s) : 'watching') : '';   // 1-day segments: title only
+    return `<div class="bar ${cls}" data-show="${s.id}" title="${sr.t} · S${s.season} · ${spanLabel(s)}"
+      style="--c:var(--who-${s.who});grid-column:${dayDiff(rowStart,a)+1}/span ${dayDiff(a,b)+1};--lane:${lane[s.id]}">
+      <span class="bt">${sr.t}</span><span class="bs">S${s.season}</span>${tail?`<span class="be">${tail}</span>`:''}</div>`;
+  }).join('');
+}
+// extra bars (beyond the first slot) covering day d: they overlap the poster top
+const stackOn = (lane, d, max) => Math.max(0, ...VS().filter(s=>lane[s.id]!==undefined && lane[s.id]<max && parse(s.start)<=d && sEnd(s)>=d).map(s=>lane[s.id]));
+const fmt = d => d.toLocaleDateString(undefined,{month:'short',day:'numeric'});
+const spanLabel = s => s.end ? `${fmt(parse(s.start))} – ${fmt(parse(s.end))} · ${dayDiff(parse(s.start),parse(s.end))+1} days` : `since ${fmt(parse(s.start))} · watching`;
+const startOfWeek = d => { const x=new Date(d); x.setDate(x.getDate()-((x.getDay()+6)%7)); return x};
+
+function posterHTML(m, cls='', extra='', who=''){
+  // neutral, theme-aware placeholder: same palette as the page, varied by tint + lightness per film
+  const tint = 3 + (m.h % 4) * 2, light = (m.h % 3) * 4, ang = 150 + (m.h % 4) * 15;
+  return `<div class="poster ${cls}" ${extra} style="background:linear-gradient(${ang}deg,color-mix(in srgb,var(--accent) ${tint}%,color-mix(in srgb,var(--strong) ${light}%,var(--panel2))),var(--panel))">
+    ${who?`<div class="who"><i style="background:var(--who-${who})"></i></div>`:''}
+    <div class="pt">${m.t}</div><div class="py">${m.y}</div></div>`;
+}
+// solo entries show one rating, Together entries show both
+const ratersInView = l => peopleOf(l.who);
+const viewRating = l => Math.max(0,...ratersInView(l).map(p=>l.ratings[p]||0));
+function personStars(l){
+  const ps = ratersInView(l);
+  if(ps.length===1) return `<div class="stars">${stars(l.ratings[ps[0]])}</div>`;
+  return `<div class="prs">${ps.map(p=>`<span><b style="color:var(--who-${p})">${PEOPLE[p].ini}</b><span class="stars">${stars(l.ratings[p])}</span></span>`).join('')}</div>`;
+}
+function stars(r){ if(!r) return '<span style="color:var(--dim)">—</span>'; return '★'.repeat(Math.floor(r)) + (r%1?'½':'')}
+
+/* ---------------- render ---------------- */
+function render(){
+  localStorage.setItem('mc-view', JSON.stringify({view, filter}));
+  document.querySelectorAll('#viewSeg button').forEach(b=>b.classList.toggle('on',b.dataset.v===view));
+  document.querySelectorAll('#whoFilter button').forEach(b=>b.classList.toggle('on',b.dataset.f===filter));
+  ({week:renderWeek, month:renderMonth, year:renderYear})[view]();
+}
+
+function setStats(list, sl=[]){
+  const mins = list.reduce((a,l)=>a+byId[l.movie].rt,0) + sl.reduce((a,s)=>a+byId[s.series].eps*byId[s.series].rt,0);
+  const rs = [...list,...sl].flatMap(l=>Object.entries(l.ratings).filter(([,r])=>r).map(([,r])=>r));
+  const avg = rs.length ? (rs.reduce((a,r)=>a+r,0)/rs.length).toFixed(1) : '–';
+  $('#stats').innerHTML = `<div><b>${list.length}</b>films</div><div><b>${sl.length}</b>series</div><div><b>${Math.round(mins/60)}h</b>watched</div><div><b>${avg}</b>avg ★</div>`;
+}
+
+function renderMonth(){
+  const y=cursor.getFullYear(), m=cursor.getMonth();
+  $('#title').textContent = `${MONTHS[m]} ${y}`;
+  const prefix = `${y}-${String(m+1).padStart(2,'0')}`;
+  const start = startOfWeek(new Date(y,m,1));
+  const weeks = dayDiff(start, new Date(y,m+1,0)) >= 35 ? 6 : 5;
+  setStats(V().filter(l=>l.date.startsWith(prefix)), showsIn(new Date(y,m,1), new Date(y,m+1,0)));
+
+  const MAX=3;
+  let html = `<div class="dow">${DOW.map(d=>`<div>${d}</div>`).join('')}</div><div class="month">`;
+  for(let w=0; w<weeks; w++){
+    const ws=new Date(start); ws.setDate(start.getDate()+w*7);
+    const we=new Date(ws); we.setDate(ws.getDate()+6);
+    // lanes are packed per week, so a week only reserves the bar rows it actually uses
+    const {lane} = packLanes(showsIn(ws, we));
+    // fixed tracks: day number | 8px | one bar slot | 8px | posters. Extra bars stack over the poster top,
+    // so posters start at the same height in every week
+    const rows = `20px 0px 20px 0px 1fr`;
+    const hasFilms = [...Array(7)].some((_,i)=>{ const d=new Date(ws); d.setDate(ws.getDate()+i); return logsOn(iso(d)).length; });
+    html += `<div class="wk ${hasFilms?'':'empty'}" style="grid-template-rows:${rows}">`;
+    for(let i=0;i<7;i++){
+      const d=new Date(ws); d.setDate(ws.getDate()+i);
+      const ds=iso(d), F=logsOn(ds), shown=F.slice(0,1);
+      const hidden = VS().filter(s=>lane[s.id]>=MAX && parse(s.start)<=d && sEnd(s)>=d).length;
+      const stack = stackOn(lane, d, MAX);
+      html += `<div class="day ${d.getMonth()!==m?'out':''} ${ds===iso(TODAY)?'today':''}" style="grid-column:${i+1}">
+        <div class="num"><span>${d.getDate()}</span>${hidden?`<span class="sx" data-day="${ds}" title="more series">+${hidden}</span>`:''}<button class="add" data-add="${ds}" title="Log on this day">+</button></div>
+        <div class="posters" style="--stack:${stack}">${shown.map(l=>posterHTML(byId[l.movie], '', `data-log="${l.id}" title="${byId[l.movie].t} (${byId[l.movie].y}) · ${WHO_LABEL[l.who]}"`, l.who)).join('')}
+        ${F.length>1?`<div class="more" data-day="${ds}" title="${F.length} films this day">+${F.length-1}</div>`:''}</div>
+      </div>`;
+    }
+    html += barsHTML(ws, lane, MAX, false) + '</div>';
+  }
+  $('#main').innerHTML = html+'</div>';
+}
+
+function renderWeek(){
+  const s=startOfWeek(cursor), e=new Date(s); e.setDate(s.getDate()+6);
+  $('#title').textContent = s.getMonth()===e.getMonth()
+    ? `${MONTHS[s.getMonth()].slice(0,3)} ${s.getDate()} – ${e.getDate()}, ${e.getFullYear()}`
+    : `${MONTHS[s.getMonth()].slice(0,3)} ${s.getDate()} – ${MONTHS[e.getMonth()].slice(0,3)} ${e.getDate()}, ${e.getFullYear()}`;
+  const MAX=4, {lane}=packLanes(showsIn(s,e));
+  const all=[]; let html=`<div class="week" style="grid-template-rows:auto 0px 26px 0px 1fr">`;
+  for(let i=0;i<7;i++){
+    const d=new Date(s); d.setDate(s.getDate()+i); const ds=iso(d); const F=logsOn(ds); all.push(...F);
+    html += `<div class="wcol ${ds===iso(TODAY)?'today':''}" style="grid-column:${i+1}">
+      <div class="whead"><span class="w">${DOW[i]}</span><span class="d">${d.getDate()}</span></div>
+      <div class="wfilms" style="--stack:${stackOn(lane, d, MAX)}">
+      ${F.map(l=>{const m=byId[l.movie];return `<div class="wcard" data-log="${l.id}">${posterHTML(m, '', '', l.who)}
+        <div class="meta"><div class="t">${m.t} <small>${m.y}</small></div>${personStars(l)}</div></div>`}).join('')}
+      <div class="wempty" data-add="${ds}" style="${F.length?'flex:0;padding:10px':''}">+ Log</div></div>
+    </div>`;
+  }
+  html += barsHTML(s, lane, MAX, true);
+  setStats(all, showsIn(s,e));
+  $('#main').innerHTML = html+'</div>';
+}
+
+function renderYear(){
+  const y=cursor.getFullYear();
+  $('#title').textContent = `${y}`;
+  const yl=V().filter(l=>l.date.startsWith(y+'-')); setStats(yl, showsIn(new Date(y,0,1), new Date(y,11,31)));
+  let html='<div class="year">';
+  for(let m=0;m<12;m++){
+    const first=new Date(y,m,1), days=new Date(y,m+1,0).getDate(), pad=(first.getDay()+6)%7;
+    const prefix=`${y}-${String(m+1).padStart(2,'0')}`;
+    const ml=yl.filter(l=>l.date.startsWith(prefix)), ns=showsIn(new Date(y,m,1), new Date(y,m+1,0)).length;
+    let cells='';
+    for(let i=0;i<pad;i++) cells+='<div class="yd blank"></div>';
+    for(let d=1;d<=days;d++){
+      const ds=`${prefix}-${String(d).padStart(2,'0')}`, n=ml.filter(l=>l.date===ds).length;
+      cells+=`<div class="yd ${n?'l'+Math.min(n,3):''} ${ds===iso(TODAY)?'t':''}" title="${ds}: ${n} film${n===1?'':'s'}"></div>`;
+    }
+    const top=[...ml].sort((a,b)=>viewRating(b)-viewRating(a)).slice(0,8);
+    html+=`<div class="ym ${y===TODAY.getFullYear()&&m===TODAY.getMonth()?'cur':''}" data-month="${m}">
+      <h3>${MONTHS[m]}<span>${ml.length} film${ml.length===1?'':'s'}${ns?` · ${ns} series`:''}</span></h3>
+      <div class="ygrid">${cells}</div>
+      <div class="ystrip">${top.map(l=>posterHTML(byId[l.movie])).join('')}</div>
+    </div>`;
+  }
+  html+='</div><div class="legend">Less <div class="yd"></div><div class="yd l1"></div><div class="yd l2"></div><div class="yd l3"></div> More</div>';
+  $('#main').innerHTML=html;
+}
+
+/* ---------------- navigation ---------------- */
+function shift(dir){
+  if(view==='month') cursor=new Date(cursor.getFullYear(),cursor.getMonth()+dir,1);
+  else if(view==='week') cursor.setDate(cursor.getDate()+7*dir);
+  else cursor=new Date(cursor.getFullYear()+dir,0,1);
+  render();
+}
+$('#prev').onclick=()=>shift(-1);
+$('#next').onclick=()=>shift(1);
+$('#todayBtn').onclick=()=>{cursor=new Date(TODAY);render()};
+$('#viewSeg').onclick=e=>{ if(e.target.dataset.v){view=e.target.dataset.v; render()} };
+$('#whoFilter').onclick=e=>{ const b=e.target.closest('[data-f]'); if(b){filter=b.dataset.f; render()} };
+
+$('#main').addEventListener('click',e=>{
+  const t=e.target.closest('[data-add],[data-log],[data-show],[data-day],[data-month]'); if(!t) return;
+  if(t.dataset.add) openLog(t.dataset.add);
+  else if(t.dataset.log) openDetail(+t.dataset.log);
+  else if(t.dataset.show) openShow(+t.dataset.show);
+  else if(t.dataset.day) openDay(t.dataset.day);
+  else if(t.dataset.month){ cursor=new Date(cursor.getFullYear(),+t.dataset.month,1); view='month'; render()}
+});
+
+/* ---------------- log modal + autocomplete ---------------- */
+let selected=null, who=ME, rates={}, hl=0, matches=[], editing=null;
+function openLog(date, entry){
+  editing = entry||null;
+  const isShow = entry && entry.series;
+  selected = entry ? byId[isShow ? entry.series : entry.movie] : null;
+  who = entry ? entry.who : filter;
+  rates = entry ? {...entry.ratings} : {};
+  $('#q').value = selected ? `${selected.t} (${selected.y})` : '';
+  const d0 = date||iso(TODAY);
+  $('#dateIn').value = entry && !isShow ? entry.date : d0;
+  $('#startIn').value = isShow ? entry.start : d0;
+  $('#endIn').value = isShow && entry.end ? entry.end : '';
+  $('#liveIn').checked = isShow ? !entry.end : true;
+  $('#noteIn').value = entry ? entry.note : '';
+  drawSel(isShow ? entry.season : 1); drawWho(); drawRate(); $('#acList').classList.remove('open');
+  $('#logScrim').classList.add('open'); setTimeout(()=>$('#q').focus(),30);
+}
+function drawSel(season=1){
+  const tv = selected && selected.kind==='tv';
+  $('#logTitle').textContent = (editing?'Edit ':'Log ') + (tv ? 'a series' : 'a film');
+  $('#filmFields').hidden = tv; $('#seriesFields').hidden = !tv;
+  if(tv){
+    $('#seasonIn').innerHTML = Array.from({length:selected.seasons},(_,i)=>`<option value="${i+1}" ${i+1===season?'selected':''}>S${i+1}</option>`).join('');
+    syncLive();
+  }
+  $('#selPoster').innerHTML = selected
+    ? posterHTML(selected) + `<div style="margin-top:8px;font-size:12px;color:var(--muted)">${tv ? `${selected.net}<br>${selected.seasons} season${selected.seasons>1?'s':''} · ${selected.eps} eps` : `${selected.d}<br>${selected.rt} min`}</div>`
+    : '<div class="empty">Search for a title</div>';
+}
+function syncLive(){ $('#endIn').disabled = $('#liveIn').checked; if($('#liveIn').checked) $('#endIn').value=''; drawRate(); }
+$('#liveIn').onchange = syncLive;
+function drawWho(){ document.querySelectorAll('#whoIn button').forEach(b=>b.classList.toggle('on',b.dataset.w===who))}
+$('#whoIn').onclick=e=>{ const b=e.target.closest('[data-w]'); if(b){ who=b.dataset.w; drawWho(); drawRate()} };
+function drawRate(){
+  // one star row per person who watched; a series still being watched gets rated when finished
+  if(selected && selected.kind==='tv' && $('#liveIn').checked){ $('#rates').innerHTML='<span style="color:var(--dim);font-size:12px">Rate it when you finish the season</span>'; return; }
+  $('#rates').innerHTML = peopleOf(who).map(p=>{
+    const r=rates[p]||0; let h=`<div class="rate" data-p="${p}"><span class="rname" style="color:var(--who-${p})">${PEOPLE[p].name}</span>`;
+    for(let i=1;i<=5;i++) h+=`<span data-i="${i}" class="${r>=i?'full':r>=i-.5?'half':''}">★</span>`;
+    h+= r ? `<span class="clear" data-clear>${r} · clear</span>` : '<span class="clear" style="color:var(--dim)">click left/right half</span>';
+    return h+'</div>';
+  }).join('');
+}
+$('#rates').onclick=e=>{
+  const row=e.target.closest('[data-p]'); if(!row) return; const p=row.dataset.p;
+  if(e.target.dataset.clear!==undefined){ delete rates[p]; drawRate(); return}
+  const s=e.target.closest('[data-i]'); if(!s) return;
+  const r=s.getBoundingClientRect(); const half=(e.clientX-r.left)<r.width/2;
+  rates[p] = +s.dataset.i - (half?.5:0); drawRate();
+};
+const esc = s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+$('#q').addEventListener('input',()=>{
+  selected=null; drawSel();
+  const q=$('#q').value.trim().toLowerCase();
+  if(!q){ $('#acList').classList.remove('open'); return}
+  matches = [...MOVIES,...SERIES].filter(m=>m.t.toLowerCase().includes(q))
+    .sort((a,b)=> (b.t.toLowerCase().startsWith(q)) - (a.t.toLowerCase().startsWith(q)) || (b.sy||b.y)-(a.sy||a.y)).slice(0,7);
+  hl=0; drawAC(q);
+});
+function drawAC(q){
+  const list=$('#acList');
+  if(!matches.length){ list.innerHTML='<div class="ac-item"><span class="s">No results</span></div>'; list.classList.add('open'); return}
+  const re=new RegExp('('+esc(q)+')','i');
+  list.innerHTML = matches.map((m,i)=>`<div class="ac-item ${i===hl?'hl':''}" data-i="${i}">${posterHTML(m)}
+     <div><div class="t">${m.t.replace(re,'<mark>$1</mark>')} <small>(${m.y})</small>${m.kind==='tv'?'<span class="tag">Series</span>':''}</div><div class="s">${m.kind==='tv' ? `${m.net} · ${m.seasons} season${m.seasons>1?'s':''}` : `${m.d} · ${m.rt} min`}</div></div></div>`).join('')
+     + '<div class="ac-foot">results via TMDB</div>';
+  list.classList.add('open');
+}
+function pick(m){ selected=m; $('#q').value=`${m.t} (${m.y})`; $('#acList').classList.remove('open'); drawSel()}
+$('#acList').addEventListener('mousedown',e=>{ const it=e.target.closest('[data-i]'); if(it){ e.preventDefault(); pick(matches[+it.dataset.i])}});
+$('#q').addEventListener('keydown',e=>{
+  if(!$('#acList').classList.contains('open')) { if(e.key==='Enter') save(); return}
+  if(e.key==='ArrowDown'){hl=(hl+1)%matches.length; drawAC($('#q').value.trim()); e.preventDefault()}
+  if(e.key==='ArrowUp'){hl=(hl-1+matches.length)%matches.length; drawAC($('#q').value.trim()); e.preventDefault()}
+  if(e.key==='Enter' && matches[hl]){pick(matches[hl]); e.preventDefault()}
+});
+$('#q').addEventListener('blur',()=>setTimeout(()=>$('#acList').classList.remove('open'),120));
+
+function save(){
+  if(!selected){ $('#q').focus(); $('#q').style.borderColor='var(--danger)'; setTimeout(()=>$('#q').style.borderColor='',900); return}
+  const ratings={}; peopleOf(who).forEach(p=>{ if(rates[p]) ratings[p]=rates[p]});
+  const note=$('#noteIn').value.trim();
+  let data, list, when;
+  if(selected.kind==='tv'){
+    const start=$('#startIn').value, live=$('#liveIn').checked;
+    let end = live ? null : ($('#endIn').value || start);
+    if(end && end<start){ $('#endIn').style.borderColor='var(--danger)'; setTimeout(()=>$('#endIn').style.borderColor='',900); return; }
+    data={series:selected.id, season:+$('#seasonIn').value, start, end, who, ratings: live?{}:ratings, note};
+    list=shows; when=start;
+  } else {
+    data={movie:selected.id,date:$('#dateIn').value,who,ratings,note}; list=logs; when=data.date;
+  }
+  if(editing){
+    const wasShow=!!editing.series;
+    if(wasShow!==(selected.kind==='tv')){ shows=shows.filter(x=>x!==editing); logs=logs.filter(x=>x!==editing); (selected.kind==='tv'?shows:logs).push({id:seq++,...data}); }
+    else { Object.keys(editing).forEach(k=>k!=='id'&&delete editing[k]); Object.assign(editing,data); }
+  } else list.push({id:seq++,...data});
+  closeAll(); filter=who; cursor=parse(when); render();
+  toast(`${editing?'Updated':'Logged'} ${selected.t}${selected.kind==='tv'?` S${data.season}`:''} (${WHO_LABEL[who]})`);
+}
+$('#saveBtn').onclick=save;
+$('#logBtn').onclick=()=>openLog();
+
+/* ---------------- detail / day modals ---------------- */
+function openDetail(id){
+  const l=logs.find(x=>x.id===id), m=byId[l.movie];
+  $('#detHead').textContent='Diary entry';
+  $('#detBody').innerHTML = `<div style="width:150px;flex:none;--pfs:16px">${posterHTML(m)}</div>
+    <div class="info flex1"><h2>${m.t} <small>${m.y}</small></h2><div class="by">Directed by ${m.d} · ${m.rt} min</div>
+    <dl class="kv"><dt>Watched</dt><dd>${parse(l.date).toLocaleDateString(undefined,{weekday:'long',year:'numeric',month:'long',day:'numeric'})}</dd>
+    <dt>Who</dt><dd><span class="pdot" style="background:var(--who-${l.who})"></span>${WHO_LABEL[l.who]==='Together'?'Hank & Lala':WHO_LABEL[l.who]}</dd>
+    ${peopleOf(l.who).map(p=>`<dt>${PEOPLE[p].name}</dt><dd class="stars" style="font-size:16px">${stars(l.ratings[p])}</dd>`).join('')}
+    <dt>Times logged</dt><dd>${logs.filter(x=>x.movie===m.id).length}</dd></dl>
+    ${l.note?`<div class="note">“${l.note}”</div>`:''}</div>`;
+  $('#detFoot').innerHTML = `<button class="btn danger" id="delBtn">Delete</button><div class="spacer"></div><button class="btn" id="editBtn">Edit</button><button class="btn" data-close>Close</button>`;
+  $('#delBtn').onclick=()=>{ logs=logs.filter(x=>x.id!==id); closeAll(); render(); toast('Entry deleted')};
+  $('#editBtn').onclick=()=>{ closeAll(); openLog(null,l)};
+  $('#detScrim').classList.add('open');
+}
+function openShow(id){
+  const s=shows.find(x=>x.id===id), sr=byId[s.series];
+  $('#detHead').textContent='Series entry';
+  $('#detBody').innerHTML = `<div style="width:150px;flex:none;--pfs:16px">${posterHTML(sr)}</div>
+    <div class="info flex1"><h2>${sr.t} <small>${sr.y}</small></h2><div class="by">${sr.net} · ${sr.eps} episodes · ~${sr.rt} min each</div>
+    <dl class="kv"><dt>Season</dt><dd>Season ${s.season}</dd>
+    <dt>Watched</dt><dd>${spanLabel(s)}</dd>
+    <dt>Who</dt><dd><span class="pdot" style="background:var(--who-${s.who})"></span>${s.who==='together'?'Hank & Lala':WHO_LABEL[s.who]}</dd>
+    ${s.end ? peopleOf(s.who).map(p=>`<dt>${PEOPLE[p].name}</dt><dd class="stars" style="font-size:16px">${stars(s.ratings[p])}</dd>`).join('') : ''}</dl>
+    ${s.note?`<div class="note">“${s.note}”</div>`:''}</div>`;
+  $('#detFoot').innerHTML = `<button class="btn danger" id="delBtn">Delete</button><div class="spacer"></div>
+    ${s.end?'':'<button class="btn" id="finBtn">Mark finished today</button>'}<button class="btn" id="editBtn">Edit</button><button class="btn" data-close>Close</button>`;
+  $('#delBtn').onclick=()=>{ shows=shows.filter(x=>x.id!==id); closeAll(); render(); toast('Entry deleted')};
+  $('#editBtn').onclick=()=>{ closeAll(); openLog(null,s)};
+  if(!s.end) $('#finBtn').onclick=()=>{ closeAll(); openLog(null,{...s}); $('#liveIn').checked=false; $('#endIn').value=iso(TODAY); syncLive(); editing=s; };
+  $('#detScrim').classList.add('open');
+}
+function openDay(ds){
+  $('#detHead').textContent = parse(ds).toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});
+  const d=parse(ds), act=VS().filter(s=>parse(s.start)<=d && sEnd(s)>=d);
+  $('#detBody').innerHTML = `<div class="daylist">${act.map(s=>{const sr=byId[s.series];return `<div class="it" data-show="${s.id}">${posterHTML(sr,'','',s.who)}<div><div style="font-weight:700;color:var(--strong)">${sr.t} <span style="color:var(--muted);font-weight:400">S${s.season}</span><span class="tag">Series</span></div><div style="font-size:12px;color:var(--muted)">${spanLabel(s)}</div></div></div>`}).join('')}${logsOn(ds).map(l=>{const m=byId[l.movie];return `<div class="it" data-log="${l.id}">${posterHTML(m,'','',l.who)}<div><div style="font-weight:700;color:var(--strong)">${m.t} <span style="color:var(--muted);font-weight:400">(${m.y})</span></div>${personStars(l)}</div></div>`}).join('')}</div>`;
+  $('#detBody').querySelectorAll('[data-log]').forEach(el=>el.onclick=()=>{closeAll();openDetail(+el.dataset.log)});
+  $('#detBody').querySelectorAll('[data-show]').forEach(el=>el.onclick=()=>{closeAll();openShow(+el.dataset.show)});
+  $('#detFoot').innerHTML = `<button class="btn" id="dayAdd">+ Log on this day</button><button class="btn" data-close>Close</button>`;
+  $('#dayAdd').onclick=()=>{closeAll();openLog(ds)};
+  $('#detScrim').classList.add('open');
+}
+
+function closeAll(){ document.querySelectorAll('.scrim').forEach(s=>s.classList.remove('open'))}
+document.addEventListener('click',e=>{ if(e.target.matches('[data-close]')||e.target.classList.contains('scrim')) closeAll()});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape') return closeAll();
+  if(document.querySelector('.scrim.open') || /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
+  if(e.key==='ArrowLeft') shift(-1);
+  if(e.key==='ArrowRight') shift(1);
+  if(e.key==='w') {view='week';render()}
+  if(e.key==='m') {view='month';render()}
+  if(e.key==='y') {view='year';render()}
+  if(e.key==='t') {cursor=new Date(TODAY);render()}
+  if(e.key==='n') {e.preventDefault();openLog()}
+});
+let tt; function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(tt); tt=setTimeout(()=>t.classList.remove('show'),2200)}
+
+render();
+</script>
+</body>
+</html>
