@@ -11,7 +11,7 @@
 	};
 	let { year, today, films, series, onmonth }: Props = $props();
 
-	const best = (e: CalEntry) => Math.max(0, ...Object.values(e.ratings).map((r) => r ?? 0));
+	const MAX_POSTERS = 12;
 	const months = $derived(
 		MONTHS.map((name, m) => {
 			const first = new Date(year, m, 1);
@@ -29,7 +29,7 @@
 				cells,
 				films: mf.length,
 				series: series.filter((s) => overlaps(s, first, last, today)).length,
-				top: [...mf].sort((a, b) => best(b) - best(a)).slice(0, 8)
+				posters: mf.slice(0, MAX_POSTERS)
 			};
 		})
 	);
@@ -47,25 +47,25 @@
 					{mo.films} film{mo.films === 1 ? '' : 's'}{mo.series ? ` · ${mo.series} series` : ''}
 				</span>
 			</h3>
-			<div class="ygrid">
-				{#each { length: mo.pad }, i (i)}<div class="yd blank"></div>{/each}
-				{#each mo.cells as c (c.ds)}
-					<div
-						class={[`yd ${c.n ? 'l' + Math.min(c.n, 3) : ''}`, { t: c.ds === iso(today) }]}
-						title="{c.ds}: {c.n} film{c.n === 1 ? '' : 's'}"
-					></div>
-				{/each}
-			</div>
-			<div class="ystrip">
-				{#each mo.top as f (f.id)}<Poster title={f.title} path={f.posterPath} size="w154" />{/each}
+			<div class="ybody">
+				<div class="ygrid">
+					{#each { length: mo.pad }, i (i)}<div class="yd blank"></div>{/each}
+					{#each mo.cells as c (c.ds)}
+						<div
+							class={['yd', { l1: c.n > 0, t: c.ds === iso(today) }]}
+							title="{c.ds}: {c.n} film{c.n === 1 ? '' : 's'}"
+						></div>
+					{/each}
+				</div>
+				<div class="ystrip">
+					{#each mo.posters as f (f.id)}
+						<Poster title={f.title} year={f.yearLabel} path={f.posterPath} size="w154" />
+					{/each}
+					{#if mo.films > mo.posters.length}<div class="ymore">
+							+{mo.films - mo.posters.length}
+						</div>{/if}
+				</div>
 			</div>
 		</div>
 	{/each}
-</div>
-<div class="legend">
-	Less <div class="yd"></div>
-	<div class="yd l1"></div>
-	<div class="yd l2"></div>
-	<div class="yd l3"></div>
-	More
 </div>

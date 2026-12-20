@@ -503,10 +503,17 @@ main {
 	color: var(--muted);
 	font-weight: 600;
 }
+.ybody {
+	display: flex;
+	gap: 12px;
+	align-items: flex-start;
+}
+/* small fixed-size day grid: just shows which days had a film */
 .ygrid {
 	display: grid;
-	grid-template-columns: repeat(7, 1fr);
+	grid-template-columns: repeat(7, 11px);
 	gap: 3px;
+	flex: none;
 }
 .yd {
 	aspect-ratio: 1;
@@ -533,17 +540,25 @@ main {
 	box-shadow: 0 0 0 1px var(--strong) inset;
 }
 .ystrip {
-	display: flex;
-	gap: 3px;
-	margin-top: 10px;
-	height: 46px;
-	overflow: hidden;
+	flex: 1;
+	min-width: 0;
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(40px, 1fr));
+	gap: 6px;
 }
 .ystrip .poster {
-	height: 46px;
-	width: auto;
-	flex: none;
+	width: 100%;
 	padding: 0;
+}
+.ymore {
+	aspect-ratio: 2/3;
+	border-radius: 4px;
+	background: var(--cell);
+	color: var(--muted);
+	font-size: 12px;
+	font-weight: 700;
+	display: grid;
+	place-items: center;
 }
 .ystrip .poster .pt,
 .ystrip .poster .py {
@@ -1246,11 +1261,14 @@ main {
 	.ym h3 span {
 		font-size: 10px;
 	}
-	.ystrip {
-		height: 34px;
+	.ybody {
+		flex-direction: column;
+		gap: 8px;
 	}
-	.ystrip .poster {
-		height: 34px;
+	.ystrip {
+		width: 100%;
+		grid-template-columns: repeat(3, 1fr);
+		gap: 4px;
 	}
 
 	/* modals become bottom sheets */
