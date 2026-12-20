@@ -98,20 +98,22 @@
 	</div>
 	{#snippet foot()}
 		{#if confirming}
+			<!-- confirming takes over the footer: only the answer buttons -->
 			<span style="color:var(--muted);font-size:13px">Delete this entry?</span>
+			<div class="spacer"></div>
 			<button class="btn danger" type="button" onclick={ondelete}>Delete</button>
 			<button class="btn" type="button" onclick={() => (confirming = false)}>Keep</button>
 		{:else}
 			<button class="btn danger" type="button" onclick={() => (confirming = true)}>Delete</button>
+			<div class="spacer"></div>
+			{#if tv && e.status === 'watching'}
+				<button class="btn" type="button" disabled={busy} onclick={onpause}>Pause today</button>
+				<button class="btn" type="button" disabled={busy} onclick={onfinish}>Finish today</button>
+			{:else if tv && e.status === 'paused'}
+				<button class="btn" type="button" disabled={busy} onclick={onresume}>Resume today</button>
+			{/if}
+			<button class="btn" type="button" onclick={onedit}>Edit</button>
+			<button class="btn" type="button" onclick={onclose}>Close</button>
 		{/if}
-		<div class="spacer"></div>
-		{#if tv && e.status === 'watching'}
-			<button class="btn" type="button" disabled={busy} onclick={onpause}>Pause today</button>
-			<button class="btn" type="button" disabled={busy} onclick={onfinish}>Finish today</button>
-		{:else if tv && e.status === 'paused'}
-			<button class="btn" type="button" disabled={busy} onclick={onresume}>Resume today</button>
-		{/if}
-		<button class="btn" type="button" onclick={onedit}>Edit</button>
-		<button class="btn" type="button" onclick={onclose}>Close</button>
 	{/snippet}
 </Sheet>

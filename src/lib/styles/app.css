@@ -678,6 +678,9 @@ main {
 	align-items: center; /* text like "Delete this entry?" sits level with the buttons */
 	justify-content: flex-end;
 }
+.modal .foot > * {
+	white-space: nowrap; /* labels never break mid-button */
+}
 .x {
 	background: none;
 	border: 0;
