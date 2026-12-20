@@ -51,6 +51,4 @@ Seasons appear as bars spanning the days you watched them, alongside your film p
 
 ---
 
-Running your own copy? See [SETUP.md](SETUP.md).
-
 <sub>This product uses the TMDB API but is not endorsed or certified by TMDB.</sub>
