@@ -334,7 +334,7 @@ main {
 .bar:hover {
 	background: color-mix(in srgb, var(--c) 24%, var(--panel2));
 }
-/* paused / dropped stretches end with a status chip; dropped turns grey */
+/* every stretch ends with a status chip: watching / paused / dropped / finished; dropped turns grey */
 .bar .btag,
 .bar .bicon {
 	margin-left: auto;
@@ -365,10 +365,28 @@ main {
 .bar .bicon svg {
 	width: 8px;
 	height: 8px;
-	fill: currentColor;
+	fill: none;
 	stroke: currentColor;
 	stroke-width: 1.6;
 	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+.bar .bicon svg .fill {
+	fill: currentColor;
+	stroke: none;
+}
+/* watching: solid person colour, the one that stands out */
+.bar.watching .btag,
+.bar.watching .bicon {
+	background: var(--c);
+	color: var(--bg);
+}
+/* finished: quiet outline */
+.bar.finished .btag,
+.bar.finished .bicon {
+	background: none;
+	box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 55%, transparent);
+	color: var(--muted);
 }
 .bar.dropped {
 	background: color-mix(in srgb, var(--muted) 8%, var(--panel2));
@@ -411,10 +429,6 @@ main {
 	border-bottom-right-radius: 0;
 	margin-right: 0;
 } /* continues into next week */
-.bar.live {
-	-webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 26px), transparent);
-	mask-image: linear-gradient(90deg, #000 calc(100% - 26px), transparent);
-} /* still watching */
 
 /* ---------- week view ---------- */
 .week {

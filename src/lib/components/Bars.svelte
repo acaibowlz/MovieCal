@@ -28,7 +28,8 @@
 			{
 				cl: s.contLeft,
 				cr: s.contRight,
-				live: s.live,
+				watching: e.status === 'watching',
+				finished: e.status === 'finished',
 				paused: e.status === 'paused',
 				dropped: e.status === 'dropped'
 			}
@@ -40,9 +41,8 @@
 		<span class="bt">{e.title}</span><span class="bs">S{e.season}</span>
 		{#if rich && s.span > 1}
 			<span class="be">
-				{#if e.status === 'watching'}watching
-				{:else if e.status === 'paused' || (e.status === 'dropped' && !rated.length)}
-					<!-- the status chip says it -->
+				{#if !rated.length || e.status === 'watching' || e.status === 'paused'}
+					<!-- nothing to rate yet; the status chip says the rest -->
 				{:else if rated.length === 1}<span class="stars">{stars(e.ratings[rated[0]])}</span>
 				{:else}
 					{#each rated as k (k)}
@@ -55,22 +55,24 @@
 				{/if}
 			</span>
 		{/if}
-		{#if !s.contRight && (e.status === 'paused' || e.status === 'dropped')}
-			<!-- a word where it fits; an icon on one-day bars -->
+		{#if !s.contRight}
+			<!-- status at the end of the stretch: a word where it fits, an icon on one-day bars -->
 			{#if s.span > 1}
 				<span class="btag">{e.status}</span>
 			{:else}
 				<span class="bicon" aria-label={e.status}>
-					{#if e.status === 'paused'}
-						<svg viewBox="0 0 8 8" aria-hidden="true">
-							<rect x="1" y="1" width="2" height="6" rx=".6" />
-							<rect x="5" y="1" width="2" height="6" rx=".6" />
-						</svg>
-					{:else}
-						<svg viewBox="0 0 8 8" aria-hidden="true">
+					<svg viewBox="0 0 8 8" aria-hidden="true">
+						{#if e.status === 'watching'}
+							<path class="fill" d="M2 1.2v5.6L6.8 4z" />
+						{:else if e.status === 'paused'}
+							<rect class="fill" x="1" y="1" width="2" height="6" rx=".6" />
+							<rect class="fill" x="5" y="1" width="2" height="6" rx=".6" />
+						{:else if e.status === 'finished'}
+							<path d="M1.3 4.2l1.9 1.9 3.6-4" />
+						{:else}
 							<path d="M1.5 1.5l5 5M6.5 1.5l-5 5" />
-						</svg>
-					{/if}
+						{/if}
+					</svg>
 				</span>
 			{/if}
 		{/if}
