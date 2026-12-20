@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { barSegments, spanLabel, stars, type CalEntry } from '#lib/calendar.ts';
-	import { whoColor, viewersOf, type Person } from '#lib/people.ts';
+	import { posterUrl, whoColor, viewersOf, type Person } from '#lib/people.ts';
 
 	type Props = {
 		series: CalEntry[];
@@ -28,7 +28,12 @@
 		style="--c:{whoColor(e.who, people)};--lane:{s.lane};grid-column:{s.col}/span {s.span}"
 		onclick={() => onopen(e)}
 	>
-		<span class="bt">{e.title}</span><span class="bs">S{e.season}</span>
+		{#if e.posterPath}<img
+				class="bthumb"
+				src={posterUrl(e.posterPath, 'w92')}
+				alt=""
+				loading="lazy"
+			/>{/if}<span class="bt">{e.title}</span><span class="bs">S{e.season}</span>
 		{#if rich && s.span > 1}
 			<span class="be">
 				{#if !e.end}watching

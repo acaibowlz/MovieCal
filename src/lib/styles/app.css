@@ -333,6 +333,15 @@ main {
 .bar:hover {
 	background: color-mix(in srgb, var(--c) 24%, var(--panel2));
 }
+.bar .bthumb {
+	height: calc(100% - 4px);
+	aspect-ratio: 2/3;
+	object-fit: cover;
+	border-radius: 2px;
+	flex: none;
+	margin-left: -2px;
+	margin-right: -1px;
+}
 .bar .bt {
 	overflow: hidden;
 	text-overflow: ellipsis;
@@ -1102,6 +1111,9 @@ main {
 		top: calc(2px + var(--stack, 0) * var(--bar-step));
 		font-size: 9px;
 		padding: 0 4px;
+	}
+	.wk .bar .bthumb {
+		display: none;
 	}
 	.wk .bar {
 		font-size: 0;
