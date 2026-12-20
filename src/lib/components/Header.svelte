@@ -43,7 +43,7 @@
 			<div class="menu-who">Signed in as <b>{me.name}</b></div>
 			<a class="menu-item" href={resolve('/ranking')}>Ranking</a>
 			<form method="POST" action="/logout">
-				<button class="btn" type="submit">Sign out</button>
+				<button class="menu-item" type="submit">Sign out</button>
 			</form>
 		</div>
 	</details>
