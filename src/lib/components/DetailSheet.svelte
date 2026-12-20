@@ -52,7 +52,7 @@
 		</div>
 		<dl class="kv">
 			{#if tv}<dt>Season</dt>
-				<dd>Season {e.season}{e.part > 1 ? ' · resumed' : ''}</dd>
+				<dd>Season {e.season}</dd>
 				<dt>Status</dt>
 				<dd>{STATUS_LABEL[e.status]}</dd>{/if}
 			<dt>Watched</dt>

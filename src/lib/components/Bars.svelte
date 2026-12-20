@@ -33,11 +33,11 @@
 				dropped: e.status === 'dropped'
 			}
 		]}
-		title="{e.title} · S{e.season}{e.part > 1 ? ' (resumed)' : ''} · {spanLabel(e)}"
+		title="{e.title} · S{e.season} · {spanLabel(e)}"
 		style="--c:{whoColor(e.who, people)};--lane:{s.lane};grid-column:{s.col}/span {s.span}"
 		onclick={() => onopen(e)}
 	>
-		<span class="bt">{e.title}</span><span class="bs">S{e.season}{e.part > 1 ? ' ↻' : ''}</span>
+		<span class="bt">{e.title}</span><span class="bs">S{e.season}</span>
 		{#if rich && s.span > 1}
 			<span class="be">
 				{#if e.status === 'watching'}watching
