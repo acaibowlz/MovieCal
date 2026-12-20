@@ -1,0 +1,147 @@
+import { and, count, eq, gte, inArray, isNull, lte, or, sql } from 'drizzle-orm';
+import { db } from './db';
+import { entries, entryViewers, titles, users, type User } from './db/schema';
+import { details } from './tmdb';
+import { isValidDate, type CalEntry } from '#lib/calendar.ts';
+
+export type Person = { key: string; name: string };
+
+export async function people(): Promise<Person[]> {
+	// Allowed users get a row on first sign-in; order by id so the first one keeps color 1.
+	return db.select({ key: users.key, name: users.name }).from(users).orderBy(users.id);
+}
+
+/** Entries overlapping [from, to] (dates as YYYY-MM-DD) watched by `who` (a user key or 'together'). */
+export async function entriesInRange(from: string, to: string, who: string): Promise<CalEntry[]> {
+	const rows = await db.query.entries.findMany({
+		where: and(
+			lte(entries.startedOn, to),
+			or(gte(entries.finishedOn, from), isNull(entries.finishedOn))
+		),
+		with: { title: true, viewers: { with: { user: true } } },
+		orderBy: [entries.startedOn, entries.id]
+	});
+
+	const mine = rows.filter((r) => whoOf(r.viewers.map((v) => v.user)) === who);
+	const titleIds = [...new Set(mine.map((r) => r.titleId))];
+	const counts = titleIds.length
+		? await db
+				.select({ titleId: entries.titleId, n: count() })
+				.from(entries)
+				.where(inArray(entries.titleId, titleIds))
+				.groupBy(entries.titleId)
+		: [];
+	const timesLogged = new Map(counts.map((c) => [c.titleId, c.n]));
+
+	return mine.map((r) => ({
+		id: r.id,
+		kind: r.title.kind,
+		title: r.title.title,
+		yearLabel: r.title.yearLabel,
+		posterPath: r.title.posterPath,
+		runtime: r.title.runtime,
+		credit: r.title.credit,
+		seasons: r.title.seasonEpisodes?.length ?? null,
+		episodes: r.season ? (r.title.seasonEpisodes?.[r.season - 1] ?? null) : null,
+		season: r.season,
+		start: r.startedOn,
+		end: r.finishedOn,
+		who,
+		ratings: Object.fromEntries(r.viewers.map((v) => [v.user.key, v.rating])),
+		notes: Object.fromEntries(r.viewers.map((v) => [v.user.key, v.note])),
+		timesLogged: timesLogged.get(r.titleId) ?? 1
+	}));
+}
+
+const whoOf = (viewers: Pick<User, 'key'>[]) =>
+	viewers.length > 1 ? 'together' : (viewers[0]?.key ?? '');
+
+export type SaveInput = {
+	id?: number;
+	tmdbId: number;
+	kind: 'movie' | 'tv';
+	season?: number | null;
+	start: string;
+	end?: string | null;
+	who: string;
+	ratings?: Record<string, number | null>;
+	notes?: Record<string, string | null>;
+};
+
+export class InputError extends Error {}
+
+/** Creates or updates an entry, caching the title from TMDB. Returns the entry id. */
+export async function saveEntry(input: SaveInput, by: User): Promise<number> {
+	if (input.kind !== 'movie' && input.kind !== 'tv') throw new InputError('Unknown kind');
+	if (!Number.isInteger(input.tmdbId)) throw new InputError('Missing title');
+	if (!isValidDate(input.start)) throw new InputError('Invalid start date');
+
+	const everyone = await db.select().from(users).orderBy(users.id);
+	const viewers = input.who === 'together' ? everyone : everyone.filter((u) => u.key === input.who);
+	if (!viewers.length || (input.who === 'together' && viewers.length < 2))
+		throw new InputError('Unknown person');
+
+	const info = await details(input.kind, input.tmdbId);
+	let season: number | null = null;
+	let end: string | null = input.start;
+	if (input.kind === 'tv') {
+		season = Number(input.season);
+		const seasons = info.seasonEpisodes?.length ?? 0;
+		if (!Number.isInteger(season) || season < 1 || (seasons && season > seasons))
+			throw new InputError('Invalid season');
+		end = input.end ?? null;
+		if (end !== null && (!isValidDate(end) || end < input.start))
+			throw new InputError('Finish date is before the start');
+	}
+
+	const rating = (key: string) => {
+		// a series still being watched isn't rated yet
+		if (input.kind === 'tv' && end === null) return null;
+		const r = input.ratings?.[key];
+		return Number.isInteger(r) && (r as number) >= 1 && (r as number) <= 10 ? (r as number) : null;
+	};
+	const note = (key: string) => input.notes?.[key]?.trim().slice(0, 2000) || null;
+
+	return db.transaction(async (tx) => {
+		const [title] = await tx
+			.insert(titles)
+			.values(info)
+			.onConflictDoUpdate({
+				target: [titles.tmdbId, titles.kind],
+				set: { ...info, updatedAt: sql`now()` }
+			})
+			.returning({ id: titles.id });
+
+		const values = { titleId: title.id, season, startedOn: input.start, finishedOn: end };
+		let id = input.id;
+		if (id) {
+			const updated = await tx
+				.update(entries)
+				.set({ ...values, updatedAt: sql`now()` })
+				.where(eq(entries.id, id))
+				.returning({ id: entries.id });
+			if (!updated.length) throw new InputError('Entry not found');
+			await tx.delete(entryViewers).where(eq(entryViewers.entryId, id));
+		} else {
+			[{ id }] = await tx
+				.insert(entries)
+				.values({ ...values, createdBy: by.id })
+				.returning({ id: entries.id });
+		}
+		await tx
+			.insert(entryViewers)
+			.values(
+				viewers.map((u) => ({
+					entryId: id!,
+					userId: u.id,
+					rating: rating(u.key),
+					note: note(u.key)
+				}))
+			);
+		return id!;
+	});
+}
+
+export async function deleteEntry(id: number) {
+	await db.delete(entries).where(eq(entries.id, id));
+}

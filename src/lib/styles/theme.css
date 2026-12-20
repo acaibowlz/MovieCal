@@ -23,12 +23,12 @@
 	--star: #9db59a; /* rating stars */
 	--star-off: #444444; /* empty stars */
 	/* people */
-	--who-hank: #e0b85c; /* Hank */
-	--who-lala: #d98a98; /* Lala */
+	--who-1: #e0b85c; /* first person in ALLOWED_USERS (Hank) */
+	--who-2: #d98a98; /* second person (Lala) */
 	--who-together: #7db5ab; /* Together */
 	/* logo dots = people colors: mustard -> rose -> teal */
-	--dot1: var(--who-hank);
-	--dot2: var(--who-lala);
+	--dot1: var(--who-1);
+	--dot2: var(--who-2);
 	--dot3: var(--who-together);
 	/* status & effects */
 	--danger: #e5736b;
