@@ -36,6 +36,8 @@
 				const body = (await res.json().catch(() => null)) as { error?: string } | null;
 				throw new Error(body?.error ?? 'Could not save');
 			}
+			const body = (await res.json()) as { list?: RankItem[] };
+			if (body.list) list = body.list;
 			saved = true;
 			clearTimeout(savedTimer);
 			savedTimer = setTimeout(() => (saved = false), 1500);
@@ -56,7 +58,9 @@
 			yearLabel: r.yearLabel,
 			posterPath: r.posterPath,
 			credit: r.credit,
-			runtime: r.runtime
+			runtime: r.runtime,
+			lastSeen: null, // filled in by the server's reply
+			timesSeen: 0
 		};
 		void persist([...list, item]);
 	}
@@ -131,6 +135,15 @@
 					<div class="t">{f.title} <small>{f.yearLabel}</small></div>
 					<div class="s">
 						{[f.credit, f.runtime && `${f.runtime} min`].filter(Boolean).join(' · ')}
+					</div>
+					<div class={['seen', { none: !f.lastSeen }]}>
+						{#if f.lastSeen}
+							Last watched {f.lastSeen.replaceAll('-', '.')}{f.timesSeen > 1
+								? ` · ${f.timesSeen}×`
+								: ''}
+						{:else}
+							Not logged yet
+						{/if}
 					</div>
 				</div>
 				{#if mine}

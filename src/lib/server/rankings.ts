@@ -1,6 +1,6 @@
-import { asc, eq } from 'drizzle-orm';
+import { asc, count, eq, inArray, max } from 'drizzle-orm';
 import { db } from './db';
-import { rankings } from './db/schema';
+import { entries, entryViewers, rankings } from './db/schema';
 import { details } from './tmdb';
 import { InputError, upsertTitle } from './entries';
 import { upsertUser } from './auth';
@@ -15,15 +15,35 @@ export async function allRankings(): Promise<Record<string, RankItem[]>> {
 		with: { title: true, user: true },
 		orderBy: [asc(rankings.position)]
 	});
+	// when each person last logged each ranked film
+	const titleIds = [...new Set(rows.map((r) => r.titleId))];
+	const seen = titleIds.length
+		? await db
+				.select({
+					userId: entryViewers.userId,
+					titleId: entries.titleId,
+					last: max(entries.startedOn),
+					n: count()
+				})
+				.from(entries)
+				.innerJoin(entryViewers, eq(entryViewers.entryId, entries.id))
+				.where(inArray(entries.titleId, titleIds))
+				.groupBy(entryViewers.userId, entries.titleId)
+		: [];
+	const seenBy = new Map(seen.map((s) => [`${s.userId}:${s.titleId}`, s]));
+
 	const out: Record<string, RankItem[]> = Object.fromEntries(ALLOWED_USERS.map((u) => [u.key, []]));
 	for (const r of rows) {
+		const s = seenBy.get(`${r.userId}:${r.titleId}`);
 		out[r.user.key]?.push({
 			tmdbId: r.title.tmdbId,
 			title: r.title.title,
 			yearLabel: r.title.yearLabel,
 			posterPath: r.title.posterPath,
 			credit: r.title.credit,
-			runtime: r.title.runtime
+			runtime: r.title.runtime,
+			lastSeen: s?.last ?? null,
+			timesSeen: s?.n ?? 0
 		});
 	}
 	return out;

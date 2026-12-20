@@ -29,6 +29,9 @@ export type RankItem = {
 	posterPath: string | null;
 	credit: string | null;
 	runtime: number | null;
+	/** from this person's own log (solo or together): latest watch date, YYYY-MM-DD */
+	lastSeen: string | null;
+	timesSeen: number;
 };
 
 /** A title as /api/search returns it. */

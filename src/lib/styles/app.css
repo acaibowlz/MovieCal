@@ -1583,6 +1583,15 @@ a.btn {
 	color: var(--muted);
 	margin-top: 2px;
 }
+.rank-info .seen {
+	font-size: 11px;
+	color: var(--muted);
+	margin-top: 4px;
+}
+.rank-info .seen.none {
+	color: var(--dim);
+	font-style: italic;
+}
 .rank-ctl {
 	display: flex;
 	gap: 4px;
