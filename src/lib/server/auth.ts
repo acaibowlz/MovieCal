@@ -26,10 +26,18 @@ async function hash(token: string): Promise<string> {
 export async function userForEmail(email: string): Promise<User | null> {
 	const allowed = ALLOWED_USERS.find((u) => u.email === email.toLowerCase());
 	if (!allowed) return null;
+	return upsertUser(allowed);
+}
+
+/**
+ * A person is identified by their name in ALLOWED_USERS (the key), so changing someone's
+ * email there just moves their account and entries to the new address.
+ */
+export async function upsertUser(u: { key: string; name: string; email: string }): Promise<User> {
 	const [row] = await db
 		.insert(users)
-		.values(allowed)
-		.onConflictDoUpdate({ target: users.email, set: { name: allowed.name, key: allowed.key } })
+		.values(u)
+		.onConflictDoUpdate({ target: users.key, set: { name: u.name, email: u.email } })
 		.returning();
 	return row;
 }

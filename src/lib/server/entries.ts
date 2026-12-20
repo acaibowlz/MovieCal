@@ -1,7 +1,8 @@
 import { and, count, eq, gte, inArray, isNull, lte, or, sql } from 'drizzle-orm';
 import { db } from './db';
-import { entries, entryViewers, titles, users, type User } from './db/schema';
+import { entries, entryViewers, titles, type User } from './db/schema';
 import { details } from './tmdb';
+import { upsertUser } from './auth';
 import { isValidDate, type CalEntry } from '#lib/calendar.ts';
 import { ALLOWED_USERS } from '$app/env/private';
 
@@ -14,14 +15,9 @@ export function people(): Person[] {
 
 /** Make sure both allowed people have a users row, even if one hasn't signed in yet. */
 async function ensureUsers(): Promise<User[]> {
-	for (const u of ALLOWED_USERS) {
-		await db
-			.insert(users)
-			.values(u)
-			.onConflictDoUpdate({ target: users.email, set: { name: u.name, key: u.key } });
-	}
-	const rows = await db.select().from(users);
-	return ALLOWED_USERS.map((a) => rows.find((r) => r.email === a.email)!);
+	const rows: User[] = [];
+	for (const u of ALLOWED_USERS) rows.push(await upsertUser(u));
+	return rows;
 }
 
 /** Entries overlapping [from, to] (dates as YYYY-MM-DD) watched by `who` (a user key or 'together'). */
