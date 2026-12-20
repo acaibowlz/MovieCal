@@ -251,7 +251,7 @@
 	{const s = $derived(sheet)}
 	<LogSheet
 		people={data.people}
-		who={data.who}
+		who="together"
 		date={s.date}
 		entry={s.entry}
 		stopAs={s.stopAs}
