@@ -267,7 +267,8 @@ main {
 	display: grid;
 	grid-template-columns: 1fr;
 	gap: 6px;
-	padding-top: 2px;
+	/* extra series bars push the poster down instead of covering it */
+	padding-top: calc(2px + var(--stack, 0) * var(--bar-step));
 	position: relative;
 	min-height: calc(var(--pw) * 1.5 + 2px);
 } /* room for one row of posters in every cell */
@@ -434,7 +435,7 @@ main {
 	display: flex;
 	flex-direction: column;
 	gap: 10px;
-	padding-top: 4px;
+	padding-top: calc(4px + var(--stack, 0) * var(--bar-step));
 }
 .week .bar {
 	height: 26px;
@@ -898,7 +899,7 @@ main {
 /* ---------- people ---------- */
 .who {
 	position: absolute;
-	top: calc(4px + var(--stack, 0) * var(--bar-step));
+	top: 4px;
 	left: 4px;
 	display: flex;
 	gap: 2px;
