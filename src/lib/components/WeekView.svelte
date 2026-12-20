@@ -1,0 +1,107 @@
+<script lang="ts">
+	import Bars from './Bars.svelte';
+	import Poster from './Poster.svelte';
+	import Stars from './Stars.svelte';
+	import {
+		addDays,
+		DOW,
+		iso,
+		packLanes,
+		stackOn,
+		startOfWeek,
+		type CalEntry
+	} from '#lib/calendar.ts';
+	import { whoColor, type Person } from '#lib/people.ts';
+
+	type Props = {
+		cursor: Date;
+		today: Date;
+		films: CalEntry[];
+		series: CalEntry[];
+		people: Person[];
+		onopen: (e: CalEntry) => void;
+	};
+	let { cursor, today, films, series, people, onopen }: Props = $props();
+
+	const MAX = 4;
+	const start = $derived(startOfWeek(cursor));
+	const lane = $derived(packLanes(series, today));
+	const extra = $derived(Math.max(0, ...Object.values(lane).filter((v) => v < MAX)));
+	const days = $derived(
+		Array.from({ length: 7 }, (_, i) => {
+			const d = addDays(start, i);
+			const ds = iso(d);
+			return {
+				d,
+				ds,
+				i,
+				films: films.filter((f) => f.start === ds),
+				stack: stackOn(series, lane, d, MAX, today)
+			};
+		})
+	);
+</script>
+
+<!-- desktop: 7 columns; the bar slot is only reserved when the week has series -->
+<div class="week" style="grid-template-rows:auto {series.length ? '0px 26px 0px ' : ''}1fr">
+	{#each days as day (day.ds)}
+		<div class={['wcol', { today: day.ds === iso(today) }]} style:grid-column={day.i + 1}>
+			<div class="whead">
+				<span class="w">{DOW[day.i]}</span><span class="d">{day.d.getDate()}</span>
+			</div>
+			<div class="wfilms" style:--stack={day.stack}>
+				{#each day.films as f (f.id)}
+					<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+					<div class="wcard" onclick={() => onopen(f)}>
+						<Poster
+							title={f.title}
+							year={f.yearLabel}
+							path={f.posterPath}
+							dot={whoColor(f.who, people)}
+						/>
+						<div class="meta">
+							<div class="t">{f.title} <small>{f.yearLabel}</small></div>
+							<Stars entry={f} {people} />
+						</div>
+					</div>
+				{/each}
+			</div>
+		</div>
+	{/each}
+	<Bars {series} rowStart={start} {lane} max={MAX} {today} {people} rich {onopen} />
+</div>
+
+<!-- phone: series strip + agenda -->
+<div class="agenda">
+	<div class="wstrip" style:padding-bottom="{8 + extra * 24}px">
+		{#each days as day (day.ds)}
+			<div class={['h', { t: day.ds === iso(today) }]} style:grid-column={day.i + 1}>
+				{DOW[day.i][0]}<b>{day.d.getDate()}</b>
+			</div>
+		{/each}
+		<Bars {series} rowStart={start} {lane} max={MAX} {today} {people} {onopen} />
+	</div>
+	{#each days as day (day.ds)}
+		<div class={['aday', { t: day.ds === iso(today) }]}>
+			<div class="adate"><b>{day.d.getDate()}</b><span>{DOW[day.i]}</span></div>
+			<div class="aitems">
+				{#each day.films as f (f.id)}
+					<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+					<div class="aitem" onclick={() => onopen(f)}>
+						<Poster
+							title={f.title}
+							year={f.yearLabel}
+							path={f.posterPath}
+							size="w154"
+							dot={whoColor(f.who, people)}
+						/>
+						<div style="min-width:0">
+							<div class="t">{f.title} <small>{f.yearLabel}</small></div>
+							<Stars entry={f} {people} />
+						</div>
+					</div>
+				{/each}
+			</div>
+		</div>
+	{/each}
+</div>

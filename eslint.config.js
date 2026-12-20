@@ -34,6 +34,13 @@ export default defineConfig(
 				extraFileExtensions: ['.svelte'],
 				parser: ts.parser
 			}
+		},
+		rules: {
+			// the type-aware parser cannot see props of imported .svelte components and reports
+			// callback args as `any`; svelte-check (which can) covers these files instead
+			'@typescript-eslint/no-unsafe-argument': 'off',
+			'@typescript-eslint/no-unsafe-assignment': 'off',
+			'@typescript-eslint/no-unsafe-member-access': 'off'
 		}
 	},
 	{

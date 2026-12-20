@@ -13,6 +13,7 @@ import {
 const today = parse('2026-12-20');
 const show = (id: number, start: string, end: string | null): CalEntry => ({
 	id,
+	tmdbId: id,
 	kind: 'tv',
 	title: `S${id}`,
 	yearLabel: '2024',

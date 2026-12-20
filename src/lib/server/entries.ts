@@ -3,12 +3,25 @@ import { db } from './db';
 import { entries, entryViewers, titles, users, type User } from './db/schema';
 import { details } from './tmdb';
 import { isValidDate, type CalEntry } from '#lib/calendar.ts';
+import { ALLOWED_USERS } from '$app/env/private';
 
 export type Person = { key: string; name: string };
 
-export async function people(): Promise<Person[]> {
-	// Allowed users get a row on first sign-in; order by id so the first one keeps color 1.
-	return db.select({ key: users.key, name: users.name }).from(users).orderBy(users.id);
+/** The two people, in ALLOWED_USERS order (that order sets their colors). */
+export function people(): Person[] {
+	return ALLOWED_USERS.map(({ key, name }) => ({ key, name }));
+}
+
+/** Make sure both allowed people have a users row, even if one hasn't signed in yet. */
+async function ensureUsers(): Promise<User[]> {
+	for (const u of ALLOWED_USERS) {
+		await db
+			.insert(users)
+			.values(u)
+			.onConflictDoUpdate({ target: users.email, set: { name: u.name, key: u.key } });
+	}
+	const rows = await db.select().from(users);
+	return ALLOWED_USERS.map((a) => rows.find((r) => r.email === a.email)!);
 }
 
 /** Entries overlapping [from, to] (dates as YYYY-MM-DD) watched by `who` (a user key or 'together'). */
@@ -35,6 +48,7 @@ export async function entriesInRange(from: string, to: string, who: string): Pro
 
 	return mine.map((r) => ({
 		id: r.id,
+		tmdbId: r.title.tmdbId,
 		kind: r.title.kind,
 		title: r.title.title,
 		yearLabel: r.title.yearLabel,
@@ -76,7 +90,7 @@ export async function saveEntry(input: SaveInput, by: User): Promise<number> {
 	if (!Number.isInteger(input.tmdbId)) throw new InputError('Missing title');
 	if (!isValidDate(input.start)) throw new InputError('Invalid start date');
 
-	const everyone = await db.select().from(users).orderBy(users.id);
+	const everyone = await ensureUsers();
 	const viewers = input.who === 'together' ? everyone : everyone.filter((u) => u.key === input.who);
 	if (!viewers.length || (input.who === 'together' && viewers.length < 2))
 		throw new InputError('Unknown person');
@@ -128,17 +142,15 @@ export async function saveEntry(input: SaveInput, by: User): Promise<number> {
 				.values({ ...values, createdBy: by.id })
 				.returning({ id: entries.id });
 		}
-		await tx
-			.insert(entryViewers)
-			.values(
-				viewers.map((u) => ({
-					entryId: id!,
-					userId: u.id,
-					rating: rating(u.key),
-					note: note(u.key)
-				}))
-			);
-		return id!;
+		await tx.insert(entryViewers).values(
+			viewers.map((u) => ({
+				entryId: id,
+				userId: u.id,
+				rating: rating(u.key),
+				note: note(u.key)
+			}))
+		);
+		return id;
 	});
 }
 

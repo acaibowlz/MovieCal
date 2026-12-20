@@ -5,6 +5,7 @@ export type Who = string; // a user key, or 'together'
 
 export type CalEntry = {
 	id: number;
+	tmdbId: number;
 	kind: 'movie' | 'tv';
 	title: string;
 	yearLabel: string;

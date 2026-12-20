@@ -18,7 +18,7 @@ export const GET: RequestHandler = async ({ cookies, url }) => {
 	let claims: GoogleClaims;
 	try {
 		const tokens = await google(url.origin).validateAuthorizationCode(code, verifier);
-		claims = decodeIdToken(tokens.idToken()) as GoogleClaims;
+		claims = decodeIdToken(tokens.idToken());
 	} catch {
 		redirect(303, '/login?error=google');
 	}
