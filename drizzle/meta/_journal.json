@@ -29,6 +29,13 @@
       "when": 1797763332702,
       "tag": "0003_drop_backdrops",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797763462100,
+      "tag": "0004_series_status",
+      "breakpoints": true
     }
   ]
 }

@@ -16,6 +16,7 @@
 		viewRange,
 		viewTitle,
 		type CalEntry,
+		type Status,
 		type View,
 		type Who
 	} from '#lib/calendar.ts';
@@ -51,7 +52,9 @@
 		const s = series.filter((e) => overlaps(e, from, to, today));
 		const minutes =
 			f.reduce((a, e) => a + (e.runtime ?? 0), 0) +
-			s.reduce((a, e) => a + (e.runtime ?? 0) * (e.episodes ?? 0), 0);
+			s
+				.filter((e) => e.status === 'finished') // paused / dropped: unknown episodes watched
+				.reduce((a, e) => a + (e.runtime ?? 0) * (e.episodes ?? 0), 0);
 		// a person's view averages only their own ratings
 		const rs = [...f, ...s].flatMap((e) =>
 			(data.who === 'together' ? Object.values(e.ratings) : [e.ratings[data.who]]).filter(
@@ -68,15 +71,15 @@
 
 	// ---- sheets
 	type Sheet =
-		| { kind: 'log'; date: string; entry?: CalEntry; finishOn?: string }
+		| { kind: 'log'; date: string; entry?: CalEntry; stopAs?: { status: Status; on: string } }
 		| { kind: 'detail'; entry: CalEntry }
 		| { kind: 'day'; date: string }
 		| null;
 	let sheet = $state<Sheet>(null);
 	const close = () => (sheet = null);
 	const openEntry = (entry: CalEntry) => (sheet = { kind: 'detail', entry });
-	const openLog = (date = data.today, entry?: CalEntry, finishOn?: string) =>
-		(sheet = { kind: 'log', date, entry, finishOn });
+	const openLog = (date = data.today, entry?: CalEntry, stopAs?: { status: Status; on: string }) =>
+		(sheet = { kind: 'log', date, entry, stopAs });
 
 	let toast = $state('');
 	let toastTimer: ReturnType<typeof setTimeout>;
@@ -93,6 +96,59 @@
 		await nav({ who: visibleHere ? data.who : r.who, date: r.date });
 		say(`${edited ? 'Updated' : 'Logged'} ${r.title} (${whoLabel(r.who, data.people)})`);
 	}
+
+	// ---- series stretches: pause ends this stretch today; resume starts a new one today
+	let busy = $state(false);
+	async function send(url: string, method: string, body: object, done: string) {
+		busy = true;
+		try {
+			const res = await fetch(url, {
+				method,
+				headers: { 'content-type': 'application/json' },
+				body: JSON.stringify(body)
+			});
+			if (!res.ok) {
+				const err = (await res.json().catch(() => null)) as { error?: string } | null;
+				say(err?.error ?? 'Could not save');
+				return;
+			}
+			close();
+			await nav({});
+			say(done);
+		} finally {
+			busy = false;
+		}
+	}
+	const pause = (e: CalEntry) =>
+		send(
+			`/api/entries/${e.id}`,
+			'PUT',
+			{
+				tmdbId: e.tmdbId,
+				kind: e.kind,
+				season: e.season,
+				start: e.start,
+				end: data.today < e.start ? e.start : data.today,
+				status: 'paused',
+				who: e.who,
+				notes: e.notes
+			},
+			`Paused ${e.title} S${e.season}`
+		);
+	const resume = (e: CalEntry) =>
+		send(
+			'/api/entries',
+			'POST',
+			{
+				tmdbId: e.tmdbId,
+				kind: e.kind,
+				season: e.season,
+				start: data.today,
+				status: 'watching',
+				who: e.who
+			},
+			`Resumed ${e.title} S${e.season}`
+		);
 
 	async function remove(entry: CalEntry) {
 		const res = await fetch(`/api/entries/${entry.id}`, { method: 'DELETE' });
@@ -189,7 +245,7 @@
 		who={data.who}
 		date={s.date}
 		entry={s.entry}
-		finishOn={s.finishOn}
+		stopAs={s.stopAs}
 		onclose={close}
 		onsaved={(r) => saved(r, !!s.entry)}
 	/>
@@ -200,8 +256,11 @@
 		people={data.people}
 		onclose={close}
 		onedit={() => openLog(e.start, e)}
-		onfinish={() => openLog(e.start, e, data.today)}
+		onfinish={() => openLog(e.start, e, { status: 'finished', on: data.today })}
+		onpause={() => void pause(e)}
+		onresume={() => void resume(e)}
 		ondelete={() => remove(e)}
+		{busy}
 	/>
 {:else if sheet?.kind === 'day'}
 	{const ds = $derived(sheet.date)}

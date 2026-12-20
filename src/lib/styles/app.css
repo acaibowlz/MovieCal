@@ -333,6 +333,25 @@ main {
 .bar:hover {
 	background: color-mix(in srgb, var(--c) 24%, var(--panel2));
 }
+/* paused / dropped stretches end with a marker; dropped is dimmed */
+.bar .bend {
+	margin-left: auto;
+	flex: none;
+	color: var(--muted);
+	font-weight: 800;
+	font-size: 10px;
+	padding-left: 4px;
+}
+.bar .be + .bend {
+	margin-left: 6px;
+}
+.bar.dropped {
+	opacity: 0.6;
+}
+.bar.dropped .bt {
+	text-decoration: line-through;
+	text-decoration-color: color-mix(in srgb, var(--strong) 50%, transparent);
+}
 .bar .bt {
 	overflow: hidden;
 	text-overflow: ellipsis;
@@ -1639,4 +1658,33 @@ a.btn {
 	.rank-poster {
 		width: 64px;
 	}
+}
+
+/* season history in the series detail */
+.stretches {
+	margin-top: 12px;
+}
+.stretches .label {
+	font-size: 11px;
+	color: var(--muted);
+	text-transform: uppercase;
+	letter-spacing: 0.8px;
+	font-weight: 700;
+	margin-bottom: 4px;
+}
+.stretches ol {
+	margin: 0;
+	padding-left: 18px;
+	color: var(--muted);
+	font-size: 13px;
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+}
+.stretches li.cur {
+	color: var(--strong);
+	font-weight: 600;
+}
+.statusSeg button {
+	flex: 1;
 }

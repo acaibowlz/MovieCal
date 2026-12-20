@@ -3,7 +3,7 @@
 	import Sheet from './Sheet.svelte';
 	import Poster from './Poster.svelte';
 	import TitleSearch from './TitleSearch.svelte';
-	import type { CalEntry, Who } from '#lib/calendar.ts';
+	import { iso, STATUS_LABEL, type CalEntry, type Status, type Who } from '#lib/calendar.ts';
 	import { viewersOf, whoColor, whoLabel, type Person, type SearchResult } from '#lib/people.ts';
 
 	/** What the dropdown and the form work with: a TMDB title. */
@@ -25,8 +25,8 @@
 		who: Who;
 		date: string;
 		entry?: CalEntry | null;
-		/** open an ongoing series ready to be marked finished today */
-		finishOn?: string | null;
+		/** open a watching series ready to be stopped: e.g. { status: 'finished', on: today } */
+		stopAs?: { status: Status; on: string } | null;
 		onclose: () => void;
 		onsaved: (r: { who: Who; date: string; title: string }) => void;
 	};
@@ -35,17 +35,17 @@
 		who: whoDefault,
 		date,
 		entry = null,
-		finishOn = null,
+		stopAs = null,
 		onclose,
 		onsaved
 	}: Props = $props();
 
 	// ---- form state: the sheet is recreated each time it opens, so props are read once here
-	const { init, whoDefault0, date0, finishOn0 } = untrack(() => ({
+	const { init, whoDefault0, date0, stopAs0 } = untrack(() => ({
 		init: entry,
 		whoDefault0: whoDefault,
 		date0: date,
-		finishOn0: finishOn
+		stopAs0: stopAs
 	}));
 	let selected = $state<Pick | null>(
 		init
@@ -67,8 +67,9 @@
 	let day = $state(init && init.kind === 'movie' ? init.start : date0);
 	let season = $state(init?.season ?? 1);
 	let started = $state(init?.kind === 'tv' ? init.start : date0);
-	let finished = $state(finishOn0 ?? (init?.kind === 'tv' ? (init.end ?? '') : ''));
-	let live = $state(finishOn0 ? false : init ? init.kind === 'tv' && !init.end : true);
+	let finished = $state(stopAs0?.on ?? (init?.kind === 'tv' ? (init.end ?? '') : ''));
+	let status = $state<Status>(stopAs0?.status ?? (init?.kind === 'tv' ? init.status : 'watching'));
+	const live = $derived(status === 'watching');
 	let ratings = $state<Record<string, number | null>>({ ...(init?.ratings ?? {}) });
 	let notes = $state<Record<string, string>>(
 		Object.fromEntries(Object.entries(init?.notes ?? {}).map(([k, v]) => [k, v ?? '']))
@@ -78,7 +79,14 @@
 
 	const tv = $derived(selected?.kind === 'tv');
 	const keys = $derived(viewersOf({ who }, people));
-	const rateable = $derived(!(tv && live));
+	// series: rated when finished or dropped
+	const rateable = $derived(!tv || status === 'finished' || status === 'dropped');
+
+	function setStatus(next: Status) {
+		status = next;
+		if (next === 'watching') finished = '';
+		else if (!finished) finished = iso(new Date());
+	}
 
 	function pick(r: SearchResult) {
 		selected = { ...r, seasons: r.seasonEpisodes?.length || 1 };
@@ -97,8 +105,12 @@
 			error = 'Pick a title from the list';
 			return;
 		}
-		if (tv && !live && finished && finished < started) {
-			error = 'Finished is before Started';
+		if (tv && !live && !finished) {
+			error = status === 'finished' ? 'Pick the day you finished' : 'Pick the day you stopped';
+			return;
+		}
+		if (tv && !live && finished < started) {
+			error = `${status === 'finished' ? 'Finished' : 'Stopped'} is before Started`;
 			return;
 		}
 		saving = true;
@@ -108,7 +120,8 @@
 			kind: selected.kind,
 			season: tv ? season : null,
 			start: tv ? started : day,
-			end: tv ? (live ? null : finished || started) : day,
+			end: tv ? (live ? null : finished) : day,
+			status: tv ? status : 'finished',
 			who,
 			ratings: Object.fromEntries(keys.map((k) => [k, rateable ? (ratings[k] ?? null) : null])),
 			notes: Object.fromEntries(keys.map((k) => [k, notes[k] ?? '']))
@@ -195,7 +208,7 @@
 					/>
 				</div>
 				<div class="field">
-					<label for="finished">Finished</label><input
+					<label for="finished">{status === 'finished' ? 'Finished' : 'Stopped'}</label><input
 						id="finished"
 						type="date"
 						bind:value={finished}
@@ -203,15 +216,26 @@
 					/>
 				</div>
 			</div>
-			<label class="chk">
-				<input type="checkbox" bind:checked={live} onchange={() => live && (finished = '')} /> Still watching
-			</label>
+			<div class="field">
+				<span class="label">Status</span>
+				<div class="whoSeg statusSeg">
+					{#each ['watching', 'paused', 'dropped', 'finished'] as const as st (st)}
+						<button type="button" class={{ on: status === st }} onclick={() => setStatus(st)}>
+							{STATUS_LABEL[st]}
+						</button>
+					{/each}
+				</div>
+			</div>
 		{/if}
 
 		<div class="field">
 			<span class="label">Rating</span>
 			{#if !rateable}
-				<span style="color:var(--dim);font-size:12px">Rate it when you finish the season</span>
+				<span style="color:var(--dim);font-size:12px">
+					{status === 'paused'
+						? "Paused seasons aren't rated"
+						: 'Rate it when you finish or drop the season'}
+				</span>
 			{:else}
 				<div class="rates">
 					{#each keys as k (k)}

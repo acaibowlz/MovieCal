@@ -35,6 +35,11 @@ export const sessions = pgTable('sessions', {
 });
 
 export const titleKind = pgEnum('title_kind', ['movie', 'tv']);
+/**
+ * A stretch of watching. Films are always 'finished'. A series season can be watched in several
+ * stretches: 'paused' (may resume later) and 'dropped' (gave up) end on the day you stopped.
+ */
+export const entryStatus = pgEnum('entry_status', ['watching', 'paused', 'dropped', 'finished']);
 
 /** Local copy of the TMDB data we display, filled the first time a title is logged. */
 export const titles = pgTable(
@@ -73,7 +78,9 @@ export const entries = pgTable(
 			.references(() => titles.id),
 		season: smallint('season'),
 		startedOn: date('started_on').notNull(),
+		/** the day the stretch ended (finished, paused or dropped); NULL while watching */
 		finishedOn: date('finished_on'),
+		status: entryStatus('status').notNull().default('finished'),
 		createdBy: integer('created_by')
 			.notNull()
 			.references(() => users.id),
@@ -82,7 +89,8 @@ export const entries = pgTable(
 	},
 	(t) => [
 		index('entries_range').on(t.startedOn, t.finishedOn),
-		check('entries_dates', sql`${t.finishedOn} IS NULL OR ${t.finishedOn} >= ${t.startedOn}`)
+		check('entries_dates', sql`${t.finishedOn} IS NULL OR ${t.finishedOn} >= ${t.startedOn}`),
+		check('entries_open_iff_watching', sql`(${t.status} = 'watching') = (${t.finishedOn} IS NULL)`)
 	]
 );
 

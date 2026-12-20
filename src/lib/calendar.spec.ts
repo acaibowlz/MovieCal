@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
 	barSegments,
 	isValidDate,
+	spanLabel,
 	packLanes,
 	parse,
 	stackOn,
@@ -25,6 +26,9 @@ const show = (id: number, start: string, end: string | null): CalEntry => ({
 	season: 1,
 	start,
 	end,
+	status: end ? 'finished' : 'watching',
+	stretches: [],
+	part: 1,
 	who: 'together',
 	ratings: {},
 	notes: {},
@@ -83,6 +87,17 @@ describe('stackOn', () => {
 });
 
 describe('helpers', () => {
+	it('labels stretches by status', () => {
+		expect(spanLabel({ start: '2026-03-01', end: '2026-03-10', status: 'paused' })).toBe(
+			'Mar 1 – Mar 10 · paused'
+		);
+		expect(spanLabel({ start: '2026-03-01', end: '2026-03-10', status: 'finished' })).toBe(
+			'Mar 1 – Mar 10 · 10 days'
+		);
+		expect(spanLabel({ start: '2026-03-01', end: null, status: 'watching' })).toBe(
+			'since Mar 1 · watching'
+		);
+	});
 	it('formats half-star ratings', () => {
 		expect(stars(7)).toBe('★★★½');
 		expect(stars(10)).toBe('★★★★★');

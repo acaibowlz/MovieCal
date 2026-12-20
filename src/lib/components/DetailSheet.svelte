@@ -1,7 +1,7 @@
 <script lang="ts">
 	import Sheet from './Sheet.svelte';
 	import Poster from './Poster.svelte';
-	import { parse, spanLabel, stars, type CalEntry } from '#lib/calendar.ts';
+	import { parse, spanLabel, stars, STATUS_LABEL, type CalEntry } from '#lib/calendar.ts';
 	import { viewersOf, whoColor, whoLabel, type Person } from '#lib/people.ts';
 
 	type Props = {
@@ -10,9 +10,23 @@
 		onclose: () => void;
 		onedit: () => void;
 		onfinish: () => void;
+		onpause: () => void;
+		onresume: () => void;
 		ondelete: () => void;
+		/** an action is saving */
+		busy?: boolean;
 	};
-	let { entry: e, people, onclose, onedit, onfinish, ondelete }: Props = $props();
+	let {
+		entry: e,
+		people,
+		onclose,
+		onedit,
+		onfinish,
+		onpause,
+		onresume,
+		ondelete,
+		busy = false
+	}: Props = $props();
 	const keys = $derived(viewersOf(e, people));
 	const tv = $derived(e.kind === 'tv');
 	let confirming = $state(false);
@@ -38,7 +52,9 @@
 		</div>
 		<dl class="kv">
 			{#if tv}<dt>Season</dt>
-				<dd>Season {e.season}</dd>{/if}
+				<dd>Season {e.season}{e.part > 1 ? ' · resumed' : ''}</dd>
+				<dt>Status</dt>
+				<dd>{STATUS_LABEL[e.status]}</dd>{/if}
 			<dt>Watched</dt>
 			<dd>
 				{tv
@@ -56,13 +72,23 @@
 					? people.map((p) => p.name).join(' & ')
 					: whoLabel(e.who, people)}
 			</dd>
-			{#if !tv || e.end}
+			{#if !tv || e.status === 'finished' || e.status === 'dropped'}
 				{#each keys as k (k)}<dt>{whoLabel(k, people)}</dt>
 					<dd class="stars" style="font-size:16px">{stars(e.ratings[k]) || '—'}</dd>{/each}
 			{/if}
 			<dt>Times logged</dt>
 			<dd>{e.timesLogged}</dd>
 		</dl>
+		{#if tv && e.stretches.length > 1}
+			<div class="stretches">
+				<div class="label">This season</div>
+				<ol>
+					{#each e.stretches as st (st.id)}
+						<li class={{ cur: st.id === e.id }}>{spanLabel(st)}</li>
+					{/each}
+				</ol>
+			</div>
+		{/if}
 		{#each keys.filter((k) => e.notes[k]) as k (k)}
 			<div class="note">
 				{#if keys.length > 1}<b style:color={whoColor(k, people)}>{whoLabel(k, people)}:</b>
@@ -79,9 +105,12 @@
 			<button class="btn danger" type="button" onclick={() => (confirming = true)}>Delete</button>
 		{/if}
 		<div class="spacer"></div>
-		{#if tv && !e.end}<button class="btn" type="button" onclick={onfinish}>
-				Mark finished today
-			</button>{/if}
+		{#if tv && e.status === 'watching'}
+			<button class="btn" type="button" disabled={busy} onclick={onpause}>Pause today</button>
+			<button class="btn" type="button" disabled={busy} onclick={onfinish}>Finish today</button>
+		{:else if tv && e.status === 'paused'}
+			<button class="btn" type="button" disabled={busy} onclick={onresume}>Resume today</button>
+		{/if}
 		<button class="btn" type="button" onclick={onedit}>Edit</button>
 		<button class="btn" type="button" onclick={onclose}>Close</button>
 	{/snippet}

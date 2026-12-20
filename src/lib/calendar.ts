@@ -3,6 +3,9 @@
 export type View = 'week' | 'month' | 'year';
 export type Who = string; // a user key, or 'together'
 
+export type Status = 'watching' | 'paused' | 'dropped' | 'finished';
+export type Stretch = { id: number; start: string; end: string | null; status: Status };
+
 export type CalEntry = {
 	id: number;
 	tmdbId: number;
@@ -17,6 +20,12 @@ export type CalEntry = {
 	season: number | null;
 	start: string;
 	end: string | null; // null = still watching (tv only)
+	/** films are always 'finished' */
+	status: Status;
+	/** tv: every stretch of this season by the same people, oldest first (includes this one) */
+	stretches: Stretch[];
+	/** tv: 1 for the first stretch, 2+ when resumed */
+	part: number;
 	who: Who;
 	ratings: Record<string, number | null>; // user key → half-stars 1..10
 	notes: Record<string, string | null>;
@@ -180,12 +189,22 @@ export function hiddenOn(
 }
 
 export const fmtShort = (d: Date) => d.toLocaleDateString('en', { month: 'short', day: 'numeric' });
-export function spanLabel(e: CalEntry) {
+export function spanLabel(e: Pick<CalEntry, 'start' | 'end' | 'status'>) {
 	const st = parse(e.start);
 	if (!e.end) return `since ${fmtShort(st)} · watching`;
 	const en = parse(e.end);
-	return `${fmtShort(st)} – ${fmtShort(en)} · ${dayDiff(st, en) + 1} days`;
+	const range = `${fmtShort(st)} – ${fmtShort(en)}`;
+	if (e.status === 'paused') return `${range} · paused`;
+	if (e.status === 'dropped') return `${range} · dropped`;
+	return `${range} · ${dayDiff(st, en) + 1} days`;
 }
+
+export const STATUS_LABEL: Record<Status, string> = {
+	watching: 'Watching',
+	paused: 'Paused',
+	dropped: 'Dropped',
+	finished: 'Finished'
+};
 
 /** "★★★½" from half-stars 1..10 */
 export function stars(half: number | null | undefined) {
