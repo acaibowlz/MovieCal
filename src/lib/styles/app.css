@@ -672,6 +672,12 @@ main {
 }
 .row .field {
 	flex: 1;
+	min-width: 0; /* let date inputs shrink instead of spilling out of the sheet */
+}
+.field input[type='date'],
+.field select {
+	min-width: 0;
+	height: calc(1lh + 20px); /* same height as text inputs, so labels in a row line up */
 }
 .ac {
 	position: relative;
