@@ -20,11 +20,10 @@
 		films: CalEntry[];
 		series: CalEntry[];
 		people: Person[];
-		onadd: (date: string) => void;
 		onopen: (e: CalEntry) => void;
 		onday: (date: string) => void;
 	};
-	let { cursor, today, films, series, people, onadd, onopen, onday }: Props = $props();
+	let { cursor, today, films, series, people, onopen, onday }: Props = $props();
 
 	const MAX = 3;
 	const weeks = $derived.by(() => {
@@ -87,9 +86,6 @@
 							>
 								+{day.hidden}
 							</button>{/if}
-						<button type="button" class="add" title="Log on this day" onclick={() => onadd(day.ds)}>
-							+
-						</button>
 					</div>
 					<div class="posters" style:--stack={day.stack}>
 						{#if day.films[0]}
