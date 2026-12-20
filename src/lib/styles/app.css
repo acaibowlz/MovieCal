@@ -209,6 +209,16 @@ main {
 .month {
 	container-type: inline-size;
 }
+/* desktop: bars grow with the cell like the posters (~30px on a 1440px screen, up to 40px) */
+@media (min-width: 721px) {
+	.month {
+		--r-bar: clamp(24px, calc(100cqi * 0.0215), 40px);
+		--bar-step: calc(var(--r-bar) + 4px);
+	}
+	.month .bar {
+		font-size: clamp(12px, calc(100cqi * 0.0088), 14px);
+	}
+}
 .wk {
 	display: grid;
 	grid-template-columns: repeat(7, minmax(0, 1fr));
@@ -454,12 +464,16 @@ main {
 	gap: 10px;
 	padding-top: 4px;
 }
+.week {
+	--r-bar: 30px;
+	--bar-step: 34px;
+}
 .week .bar {
-	height: 26px;
-	font-size: 12px;
+	height: var(--r-bar);
+	font-size: 13px;
 	margin-left: 6px;
 	margin-right: 6px;
-	margin-top: calc(var(--lane) * 30px);
+	margin-top: calc(var(--lane) * var(--bar-step));
 }
 .week .bar.cl {
 	margin-left: 0;

@@ -45,7 +45,7 @@
 </script>
 
 <!-- desktop: 7 columns; the bar slot is only reserved when the week has series -->
-<div class="week" style="grid-template-rows:auto {series.length ? '0px 26px 0px ' : ''}1fr">
+<div class="week" style="grid-template-rows:auto {series.length ? '0px var(--r-bar) 0px ' : ''}1fr">
 	{#each days as day (day.ds)}
 		<div class={['wcol', { today: day.ds === iso(today) }]} style:grid-column={day.i + 1}>
 			<div class="whead">
