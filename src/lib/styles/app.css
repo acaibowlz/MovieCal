@@ -1324,8 +1324,11 @@ main {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 		gap: 8px;
 	}
+	/* posters sit at the bottom of each month card, level across the row */
 	.ym {
 		padding: 8px;
+		display: flex;
+		flex-direction: column;
 	}
 	.ym h3 {
 		font-size: 12px;
@@ -1336,10 +1339,13 @@ main {
 		font-size: 10px;
 	}
 	.ybody {
+		flex: 1;
 		flex-direction: column;
 		gap: 8px;
 	}
 	.ystrip {
+		flex: none; /* don't stretch: the auto margin pushes it down instead */
+		margin-top: auto;
 		width: 100%;
 		grid-template-columns: repeat(3, 1fr);
 		gap: 4px;
