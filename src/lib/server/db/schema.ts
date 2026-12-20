@@ -106,6 +106,31 @@ export const entryViewers = pgTable(
 	]
 );
 
+/** Each person's all-time top 10 films. Position 1 is the favourite. */
+export const rankings = pgTable(
+	'rankings',
+	{
+		userId: integer('user_id')
+			.notNull()
+			.references(() => users.id, { onDelete: 'cascade' }),
+		position: smallint('position').notNull(),
+		titleId: integer('title_id')
+			.notNull()
+			.references(() => titles.id),
+		updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+	},
+	(t) => [
+		primaryKey({ columns: [t.userId, t.position] }),
+		unique('rankings_user_title').on(t.userId, t.titleId),
+		check('rankings_position', sql`${t.position} BETWEEN 1 AND 10`)
+	]
+);
+
+export const rankingsRelations = relations(rankings, ({ one }) => ({
+	title: one(titles, { fields: [rankings.titleId], references: [titles.id] }),
+	user: one(users, { fields: [rankings.userId], references: [users.id] })
+}));
+
 export const entriesRelations = relations(entries, ({ one, many }) => ({
 	title: one(titles, { fields: [entries.titleId], references: [titles.id] }),
 	viewers: many(entryViewers)

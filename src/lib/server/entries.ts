@@ -1,7 +1,7 @@
 import { and, count, eq, gte, inArray, isNull, lte, or, sql } from 'drizzle-orm';
 import { db } from './db';
 import { entries, entryViewers, titles, type User } from './db/schema';
-import { details } from './tmdb';
+import { details, type TitleDetails } from './tmdb';
 import { upsertUser } from './auth';
 import { isValidDate, type CalEntry } from '#lib/calendar.ts';
 import { ALLOWED_USERS } from '$app/env/private';
@@ -113,14 +113,7 @@ export async function saveEntry(input: SaveInput, by: User): Promise<number> {
 	const note = (key: string) => input.notes?.[key]?.trim().slice(0, 2000) || null;
 
 	return db.transaction(async (tx) => {
-		const [title] = await tx
-			.insert(titles)
-			.values(info)
-			.onConflictDoUpdate({
-				target: [titles.tmdbId, titles.kind],
-				set: { ...info, updatedAt: sql`now()` }
-			})
-			.returning({ id: titles.id });
+		const title = await upsertTitle(tx, info);
 
 		const values = { titleId: title.id, season, startedOn: input.start, finishedOn: end };
 		let id = input.id;
@@ -148,6 +141,21 @@ export async function saveEntry(input: SaveInput, by: User): Promise<number> {
 		);
 		return id;
 	});
+}
+
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+/** Stores (or refreshes) a TMDB title locally and returns its row id. */
+export async function upsertTitle(tx: Tx, info: TitleDetails): Promise<{ id: number }> {
+	const [title] = await tx
+		.insert(titles)
+		.values(info)
+		.onConflictDoUpdate({
+			target: [titles.tmdbId, titles.kind],
+			set: { ...info, updatedAt: sql`now()` }
+		})
+		.returning({ id: titles.id });
+	return title;
 }
 
 export async function deleteEntry(id: number) {

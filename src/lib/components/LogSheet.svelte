@@ -2,8 +2,9 @@
 	import { untrack } from 'svelte';
 	import Sheet from './Sheet.svelte';
 	import Poster from './Poster.svelte';
+	import TitleSearch from './TitleSearch.svelte';
 	import type { CalEntry, Who } from '#lib/calendar.ts';
-	import { viewersOf, whoColor, whoLabel, type Person } from '#lib/people.ts';
+	import { viewersOf, whoColor, whoLabel, type Person, type SearchResult } from '#lib/people.ts';
 
 	/** What the dropdown and the form work with: a TMDB title. */
 	type Pick = {
@@ -17,7 +18,6 @@
 		seasons: number;
 		episodes?: number | null;
 	};
-	type SearchResult = Omit<Pick, 'seasons'> & { seasonEpisodes: number[] | null };
 
 	type Props = {
 		people: Person[];
@@ -80,70 +80,11 @@
 	const keys = $derived(viewersOf({ who }, people));
 	const rateable = $derived(!(tv && live));
 
-	// ---- search-as-you-type
-	let results = $state<SearchResult[]>([]);
-	let open = $state(false);
-	let hl = $state(0);
-	let searching = $state(false);
-	let timer: ReturnType<typeof setTimeout>;
-	let seq = 0;
-
-	function onInput() {
-		selected = null;
-		clearTimeout(timer);
-		const q = query.trim();
-		if (q.length < 2) {
-			results = [];
-			open = false;
-			return;
-		}
-		timer = setTimeout(() => void runSearch(q), 250);
-	}
-
-	async function runSearch(q: string) {
-		const mine = ++seq;
-		searching = true;
-		try {
-			const res = await fetch(`/api/search?q=${encodeURIComponent(q)}`);
-			const data = (await res.json()) as SearchResult[] | { error?: string };
-			if (mine !== seq) return;
-			results = Array.isArray(data) ? data : [];
-			error = Array.isArray(data) ? '' : (data.error ?? 'Search failed');
-			hl = 0;
-			open = true;
-		} catch {
-			if (mine === seq) error = 'Search failed';
-		} finally {
-			if (mine === seq) searching = false;
-		}
-	}
-
 	function pick(r: SearchResult) {
 		selected = { ...r, seasons: r.seasonEpisodes?.length || 1 };
 		query = `${r.title} (${r.yearLabel})`;
-		open = false;
 		season = Math.min(season, selected.seasons);
 	}
-
-	function onKey(e: KeyboardEvent) {
-		if (!open || !results.length) {
-			if (e.key === 'Enter') void save();
-			return;
-		}
-		if (e.key === 'ArrowDown') hl = (hl + 1) % results.length;
-		else if (e.key === 'ArrowUp') hl = (hl - 1 + results.length) % results.length;
-		else if (e.key === 'Enter') pick(results[hl]);
-		else return;
-		e.preventDefault();
-	}
-
-	const highlight = (title: string) => {
-		const q = query.trim();
-		const i = title.toLowerCase().indexOf(q.toLowerCase());
-		return i < 0 || !q
-			? [title, '', '']
-			: [title.slice(0, i), title.slice(i, i + q.length), title.slice(i + q.length)];
-	};
 
 	// ---- rating: click the left half of a star for ½
 	function rate(key: string, star: number, e: MouseEvent) {
@@ -207,52 +148,16 @@
 	<div class="flex1">
 		<div class="field ac">
 			<label for="q">Title</label>
-			<!-- svelte-ignore a11y_autofocus -->
-			<input
+			<TitleSearch
 				id="q"
-				type="text"
 				placeholder="Search films and series…"
-				autocomplete="off"
 				autofocus={!entry}
 				bind:value={query}
-				oninput={onInput}
-				onkeydown={onKey}
-				onblur={() => setTimeout(() => (open = false), 120)}
+				onpick={pick}
+				ontype={() => (selected = null)}
+				onenter={() => void save()}
+				onerror={(m: string) => (error = m)}
 			/>
-			<div class={['ac-list', { open: open }]}>
-				{#if !results.length}
-					<div class="ac-item">
-						<span class="s">{searching ? 'Searching…' : 'No results'}</span>
-					</div>
-				{/if}
-				{#each results as r, i (r.kind + r.tmdbId)}
-					{const [a, b, c] = $derived(highlight(r.title))}
-					<!-- svelte-ignore a11y_no_static_element_interactions -->
-					<div
-						class={['ac-item', { hl: i === hl }]}
-						onmousedown={(e) => (e.preventDefault(), pick(r))}
-					>
-						<Poster title={r.title} path={r.posterPath} size="w154" />
-						<div>
-							<div class="t">
-								{a}<mark>{b}</mark>{c} <small>({r.yearLabel})</small>{#if r.kind === 'tv'}<span
-										class="tag"
-									>
-										Series
-									</span>{/if}
-							</div>
-							<div class="s">
-								{#if r.kind === 'tv'}{r.credit ?? 'Series'} · {r.seasonEpisodes?.length ?? '?'} season{r
-										.seasonEpisodes?.length === 1
-										? ''
-										: 's'}
-								{:else}{r.credit ?? 'Film'}{r.runtime ? ` · ${r.runtime} min` : ''}{/if}
-							</div>
-						</div>
-					</div>
-				{/each}
-				{#if results.length}<div class="ac-foot">results via TMDB</div>{/if}
-			</div>
 		</div>
 
 		<div class="field">

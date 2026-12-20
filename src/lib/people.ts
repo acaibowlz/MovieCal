@@ -20,3 +20,25 @@ export const viewersOf = (e: Pick<CalEntry, 'who'>, people: Person[]) =>
 
 export const posterUrl = (path: string | null, size: 'w154' | 'w342' | 'w500' = 'w342') =>
 	path ? `https://image.tmdb.org/t/p/${size}${path}` : null;
+
+/** One film in someone's top 10. */
+export type RankItem = {
+	tmdbId: number;
+	title: string;
+	yearLabel: string;
+	posterPath: string | null;
+	credit: string | null;
+	runtime: number | null;
+};
+
+/** A title as /api/search returns it. */
+export type SearchResult = {
+	tmdbId: number;
+	kind: 'movie' | 'tv';
+	title: string;
+	yearLabel: string;
+	posterPath: string | null;
+	runtime: number | null;
+	credit: string | null;
+	seasonEpisodes: number[] | null;
+};

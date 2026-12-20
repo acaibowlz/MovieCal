@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import Header from '#lib/components/Header.svelte';
 	import MonthView from '#lib/components/MonthView.svelte';
 	import WeekView from '#lib/components/WeekView.svelte';
 	import YearView from '#lib/components/YearView.svelte';
@@ -122,33 +123,7 @@
 <svelte:window onkeydown={onKey} />
 <svelte:head><title>MovieCal</title></svelte:head>
 
-<header>
-	<div class="logo">
-		<span class="dots">
-			<i style="background:var(--dot1)"></i><i style="background:var(--dot2)"></i><i
-				style="background:var(--dot3)"
-			></i>
-		</span>MovieCal
-	</div>
-	<div class="spacer"></div>
-	<div class="seg">
-		{#each ['week', 'month', 'year'] as const as v (v)}
-			<button type="button" class={{ on: data.view === v }} onclick={() => nav({ view: v })}>
-				{v[0].toUpperCase() + v.slice(1)}
-			</button>
-		{/each}
-	</div>
-	<button class="btn primary" id="logBtn" type="button" onclick={() => openLog()}>+ Log</button>
-	<details class="menu">
-		<summary class="me" title="Signed in as {data.me.name}">{data.me.name[0]}</summary>
-		<div class="menu-pop">
-			<div class="menu-who">Signed in as <b>{data.me.name}</b></div>
-			<form method="POST" action="/logout">
-				<button class="btn" type="submit">Sign out</button>
-			</form>
-		</div>
-	</details>
-</header>
+<Header me={data.me} view={data.view} onview={(v) => nav({ view: v })} onlog={() => openLog()} />
 
 <div class="toolbar">
 	<button class="btn icon-btn" type="button" title="Previous (←)" onclick={() => shift(-1)}>
@@ -184,7 +159,6 @@
 			{films}
 			{series}
 			people={data.people}
-			onadd={(d) => openLog(d)}
 			onopen={openEntry}
 			onday={(date) => (sheet = { kind: 'day', date })}
 		/>
