@@ -36,10 +36,6 @@ export async function entriesInRange(from: string, to: string, who: string): Pro
 		const entryWho = whoOf(r.viewers.map((v) => v.user));
 		return who === 'together' ? entryWho === 'together' : r.viewers.some((v) => v.user.key === who);
 	});
-	// series saved before backdrops existed get theirs fetched once, in the background
-	const missing = mine.filter((r) => r.title.kind === 'tv' && r.title.backdropPath === null);
-	if (missing.length) void backfillBackdrops(missing.map((r) => r.title));
-
 	const titleIds = [...new Set(mine.map((r) => r.titleId))];
 	const counts = titleIds.length
 		? await db
@@ -57,7 +53,6 @@ export async function entriesInRange(from: string, to: string, who: string): Pro
 		title: r.title.title,
 		yearLabel: r.title.yearLabel,
 		posterPath: r.title.posterPath,
-		backdropPath: r.title.backdropPath || null,
 		runtime: r.title.runtime,
 		credit: r.title.credit,
 		seasons: r.title.seasonEpisodes?.length ?? null,
@@ -70,22 +65,6 @@ export async function entriesInRange(from: string, to: string, who: string): Pro
 		notes: Object.fromEntries(r.viewers.map((v) => [v.user.key, v.note])),
 		timesLogged: timesLogged.get(r.titleId) ?? 1
 	}));
-}
-
-const backfilling = new Set<number>();
-async function backfillBackdrops(list: { id: number; tmdbId: number; kind: 'movie' | 'tv' }[]) {
-	for (const t of list) {
-		if (backfilling.has(t.id)) continue;
-		backfilling.add(t.id);
-		try {
-			const info = await details(t.kind, t.tmdbId);
-			await db.update(titles).set({ backdropPath: info.backdropPath }).where(eq(titles.id, t.id));
-		} catch (e) {
-			console.error('backdrop backfill failed', t.tmdbId, e);
-		} finally {
-			backfilling.delete(t.id);
-		}
-	}
 }
 
 const whoOf = (viewers: Pick<User, 'key'>[]) =>

@@ -10,7 +10,6 @@ export type CalEntry = {
 	title: string;
 	yearLabel: string;
 	posterPath: string | null;
-	backdropPath: string | null;
 	runtime: number | null;
 	credit: string | null;
 	episodes: number | null; // tv: episodes in this season

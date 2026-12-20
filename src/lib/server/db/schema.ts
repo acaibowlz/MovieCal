@@ -48,8 +48,6 @@ export const titles = pgTable(
 		yearLabel: text('year_label').notNull(),
 		firstYear: integer('first_year'),
 		posterPath: text('poster_path'),
-		/** wide still for series bars; '' = TMDB has none, NULL = not fetched yet */
-		backdropPath: text('backdrop_path'),
 		/** movie: runtime; tv: typical episode runtime (minutes) */
 		runtime: integer('runtime'),
 		/** movie: director; tv: network */

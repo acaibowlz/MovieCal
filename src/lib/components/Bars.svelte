@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { barSegments, spanLabel, stars, type CalEntry } from '#lib/calendar.ts';
-	import { backdropUrl, whoColor, viewersOf, type Person } from '#lib/people.ts';
+	import { whoColor, viewersOf, type Person } from '#lib/people.ts';
 
 	type Props = {
 		series: CalEntry[];
@@ -23,14 +23,9 @@
 	{const rated = $derived(viewersOf(e, people).filter((k) => e.ratings[k]))}
 	<button
 		type="button"
-		class={['bar', { cl: s.contLeft, cr: s.contRight, live: s.live, img: !!e.backdropPath }]}
+		class={['bar', { cl: s.contLeft, cr: s.contRight, live: s.live }]}
 		title="{e.title} · S{e.season} · {spanLabel(e)}"
-		style="--c:{whoColor(
-			e.who,
-			people
-		)};--lane:{s.lane};grid-column:{s.col}/span {s.span}{e.backdropPath
-			? `;--img:url(${backdropUrl(e.backdropPath)})`
-			: ''}"
+		style="--c:{whoColor(e.who, people)};--lane:{s.lane};grid-column:{s.col}/span {s.span}"
 		onclick={() => onopen(e)}
 	>
 		<span class="bt">{e.title}</span><span class="bs">S{e.season}</span>

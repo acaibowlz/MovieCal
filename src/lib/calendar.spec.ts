@@ -18,7 +18,6 @@ const show = (id: number, start: string, end: string | null): CalEntry => ({
 	title: `S${id}`,
 	yearLabel: '2024',
 	posterPath: null,
-	backdropPath: null,
 	runtime: 50,
 	credit: null,
 	episodes: 8,
