@@ -1704,3 +1704,47 @@ a.btn {
 	margin-right: 10px;
 	vertical-align: middle;
 }
+
+/* desktop: log on a day by clicking its empty space; a faint + appears on hover */
+.dadd {
+	margin-left: auto;
+	width: 20px;
+	height: 20px;
+	padding: 0;
+	border: 0;
+	display: grid;
+	place-items: center;
+	border-radius: 5px;
+	font-size: 15px;
+	line-height: 1;
+	font-weight: 600;
+	color: var(--muted);
+	background: var(--panel2);
+	opacity: 0;
+	transition: opacity 0.12s;
+	cursor: pointer;
+}
+.whead .dadd {
+	align-self: center;
+	margin-right: 8px;
+}
+.dadd:hover {
+	color: var(--strong);
+	background: var(--line);
+}
+@media (hover: hover) and (min-width: 721px) {
+	.day.past,
+	.wcol.past {
+		cursor: pointer;
+	}
+	.day.past:hover .dadd,
+	.wcol.past:hover .dadd,
+	.dadd:focus-visible {
+		opacity: 1;
+	}
+}
+@media (max-width: 720px) {
+	.dadd {
+		display: none;
+	}
+}

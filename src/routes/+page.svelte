@@ -221,9 +221,18 @@
 			people={data.people}
 			onopen={openEntry}
 			onday={(date) => (sheet = { kind: 'day', date })}
+			onadd={(date) => openLog(date)}
 		/>
 	{:else if data.view === 'week'}
-		<WeekView {cursor} {today} {films} {series} people={data.people} onopen={openEntry} />
+		<WeekView
+			{cursor}
+			{today}
+			{films}
+			{series}
+			people={data.people}
+			onopen={openEntry}
+			onadd={(date) => openLog(date)}
+		/>
 	{:else}
 		<YearView
 			year={cursor.getFullYear()}

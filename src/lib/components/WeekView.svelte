@@ -21,8 +21,10 @@
 		series: CalEntry[];
 		people: Person[];
 		onopen: (e: CalEntry) => void;
+		/** desktop: log on this day (click an empty part of the column or its +) */
+		onadd: (date: string) => void;
 	};
-	let { cursor, today, films, series: all, people, onopen }: Props = $props();
+	let { cursor, today, films, series: all, people, onopen, onadd }: Props = $props();
 
 	const MAX = 4;
 	const start = $derived(startOfWeek(cursor));
@@ -47,9 +49,28 @@
 <!-- desktop: 7 columns; the bar slot is only reserved when the week has series -->
 <div class="week" style="grid-template-rows:auto {series.length ? '0px 26px 0px ' : ''}1fr">
 	{#each days as day (day.ds)}
-		<div class={['wcol', { today: day.ds === iso(today) }]} style:grid-column={day.i + 1}>
+		{const canAdd = $derived(day.ds <= iso(today))}
+		<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+		<div
+			class={['wcol', { today: day.ds === iso(today), past: canAdd }]}
+			style:grid-column={day.i + 1}
+			onclick={(e) => {
+				if (canAdd && !(e.target as HTMLElement).closest('.wcard,button')) onadd(day.ds);
+			}}
+		>
 			<div class="whead">
-				<span class="w">{DOW[day.i]}</span><span class="d">{day.d.getDate()}</span>
+				<span class="w">{DOW[day.i]}</span>
+				{#if canAdd}
+					<button
+						type="button"
+						class="dadd"
+						title="Log on {day.d.toLocaleDateString('en', { month: 'short', day: 'numeric' })}"
+						onclick={() => onadd(day.ds)}
+					>
+						+
+					</button>
+				{/if}
+				<span class="d">{day.d.getDate()}</span>
 			</div>
 			<div class="wfilms" style:--stack={day.stack}>
 				{#each day.films as f (f.id)}

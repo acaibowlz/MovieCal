@@ -22,8 +22,10 @@
 		people: Person[];
 		onopen: (e: CalEntry) => void;
 		onday: (date: string) => void;
+		/** desktop: log on this day (click an empty part of the cell or its +) */
+		onadd: (date: string) => void;
 	};
-	let { cursor, today, films, series, people, onopen, onday }: Props = $props();
+	let { cursor, today, films, series, people, onopen, onday, onadd }: Props = $props();
 
 	const MAX = 3;
 	const weeks = $derived.by(() => {
@@ -69,11 +71,17 @@
 				<div
 					class={[
 						'day',
-						{ out: day.d.getMonth() !== cursor.getMonth(), today: day.ds === iso(today) }
+						{
+							out: day.d.getMonth() !== cursor.getMonth(),
+							today: day.ds === iso(today),
+							past: day.ds <= iso(today)
+						}
 					]}
 					style:grid-column={i + 1}
 					onclick={(e) => {
-						if (isPhone() && !(e.target as HTMLElement).closest('.poster,.more')) onday(day.ds);
+						if ((e.target as HTMLElement).closest('.poster,button')) return;
+						if (isPhone()) onday(day.ds);
+						else if (day.ds <= iso(today)) onadd(day.ds);
 					}}
 				>
 					<div class="num">
@@ -86,6 +94,16 @@
 							>
 								+{day.hidden}
 							</button>{/if}
+						{#if day.ds <= iso(today)}
+							<button
+								type="button"
+								class="dadd"
+								title="Log on {day.d.toLocaleDateString('en', { month: 'short', day: 'numeric' })}"
+								onclick={() => onadd(day.ds)}
+							>
+								+
+							</button>
+						{/if}
 					</div>
 					<div class="posters" style:--stack={day.stack}>
 						{#if day.films[0]}
