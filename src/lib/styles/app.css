@@ -1556,7 +1556,7 @@ a.btn {
 	color: var(--dim);
 }
 .rank-poster {
-	width: 52px;
+	width: 84px;
 	flex: none;
 }
 .rank-poster .poster .pt,
@@ -1587,6 +1587,9 @@ a.btn {
 	font-size: 11px;
 	color: var(--muted);
 	margin-top: 4px;
+}
+.rank-info .seen .nw {
+	white-space: nowrap;
 }
 .rank-info .seen.none {
 	color: var(--dim);
@@ -1634,6 +1637,6 @@ a.btn {
 		font-size: 18px;
 	}
 	.rank-poster {
-		width: 40px;
+		width: 64px;
 	}
 }

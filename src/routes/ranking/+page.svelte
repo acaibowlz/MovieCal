@@ -132,7 +132,7 @@
 			>
 				<span class="rank-n">{i + 1}</span>
 				<div class="rank-poster">
-					<Poster title={f.title} year={f.yearLabel} path={f.posterPath} size="w154" />
+					<Poster title={f.title} year={f.yearLabel} path={f.posterPath} size="w342" />
 				</div>
 				<div class="rank-info">
 					<div class="t">{f.title} <small>{f.yearLabel}</small></div>
@@ -141,7 +141,9 @@
 					</div>
 					<div class={['seen', { none: !f.lastSeen }]}>
 						{#if f.lastSeen}
-							Last watched {fmtDate(f.lastSeen)}{f.timesSeen > 1 ? ` · ${f.timesSeen}×` : ''}
+							Last watched {fmtDate(f.lastSeen)}{#if f.timesSeen > 1}<span class="nw">
+									· {f.timesSeen}×
+								</span>{/if}
 						{:else}
 							Not logged yet
 						{/if}
