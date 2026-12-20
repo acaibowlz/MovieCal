@@ -476,7 +476,7 @@ main {
 /* ---------- year view ---------- */
 .year {
 	display: grid;
-	grid-template-columns: repeat(4, 1fr);
+	grid-template-columns: repeat(3, minmax(0, 1fr));
 	gap: 16px;
 }
 .ym {
@@ -543,7 +543,7 @@ main {
 	flex: 1;
 	min-width: 0;
 	display: grid;
-	grid-template-columns: repeat(auto-fill, minmax(40px, 1fr));
+	grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
 	gap: 6px;
 }
 .ystrip .poster {
