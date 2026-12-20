@@ -14,9 +14,9 @@ SvelteKit 3 + Drizzle + Postgres, Google sign-in, film data from TMDB. `mockup.h
    | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | from step 4                                                            |
    | `ALLOWED_USERS`                             | `Hank <hank@…>, Lala <lala@…>`: exactly two; the order sets the colors |
    | `TMDB_READ_TOKEN`                           | from step 5                                                            |
-   | `ORIGIN`                                    | the public URL, e.g. `https://moviecal.up.railway.app`                 |
+   | `ORIGIN`                                    | `https://${{RAILWAY_PUBLIC_DOMAIN}}` (fills in the generated domain)   |
 
-3. **Domain**: Settings → Networking → Generate Domain. Put that URL in `ORIGIN`.
+3. **Domain**: Settings → Networking → Generate Domain (works before the first deploy). `ORIGIN` picks it up through the reference above.
 4. **Google sign-in**: [Google Cloud Console](https://console.cloud.google.com/) → APIs & Services
    - OAuth consent screen: External, app name "MovieCal". While in _Testing_ mode, add both email addresses as test users.
    - Credentials → Create OAuth client ID → Web application. Authorized redirect URI: `https://<your domain>/login/google/callback`
