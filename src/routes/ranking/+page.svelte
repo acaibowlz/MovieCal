@@ -3,12 +3,15 @@
 	import Header from '#lib/components/Header.svelte';
 	import Poster from '#lib/components/Poster.svelte';
 	import TitleSearch from '#lib/components/TitleSearch.svelte';
+	import { parse } from '#lib/calendar.ts';
 	import { whoColor, type RankItem, type SearchResult } from '#lib/people.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 
 	const MAX = 10;
+	const fmtDate = (d: string) =>
+		parse(d).toLocaleDateString('en', { month: 'short', day: 'numeric', year: 'numeric' });
 	const person = $derived(data.people.find((p) => p.key === data.who)!);
 	const mine = $derived(data.who === data.me.key);
 
@@ -138,9 +141,7 @@
 					</div>
 					<div class={['seen', { none: !f.lastSeen }]}>
 						{#if f.lastSeen}
-							Last watched {f.lastSeen.replaceAll('-', '.')}{f.timesSeen > 1
-								? ` · ${f.timesSeen}×`
-								: ''}
+							Last watched {fmtDate(f.lastSeen)}{f.timesSeen > 1 ? ` · ${f.timesSeen}×` : ''}
 						{:else}
 							Not logged yet
 						{/if}
