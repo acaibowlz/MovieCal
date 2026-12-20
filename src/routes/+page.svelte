@@ -21,6 +21,7 @@
 		type Who
 	} from '#lib/calendar.ts';
 	import { whoColor, whoLabel } from '#lib/people.ts';
+	import { deleteEntry, pauseEntry, resumeEntry } from '#lib/entryActions.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -97,22 +98,14 @@
 		say(`${edited ? 'Updated' : 'Logged'} ${r.title} (${whoLabel(r.who, data.people)})`);
 	}
 
-	// ---- series stretches: pause ends this stretch today; resume starts a new one today
+	// ---- series stretches (pause / resume) and delete
 	let busy = $state(false);
-	async function send(url: string, method: string, body: object, done: string) {
+	async function act(run: () => Promise<string | null>, done: string) {
 		busy = true;
 		try {
-			const res = await fetch(url, {
-				method,
-				headers: { 'content-type': 'application/json' },
-				body: JSON.stringify(body)
-			});
-			if (!res.ok) {
-				const err = (await res.json().catch(() => null)) as { error?: string } | null;
-				say(err?.error ?? 'Could not save');
-				return;
-			}
+			const err = await run();
 			close();
+			if (err) return say(err);
 			await nav({});
 			say(done);
 		} finally {
@@ -120,44 +113,10 @@
 		}
 	}
 	const pause = (e: CalEntry) =>
-		send(
-			`/api/entries/${e.id}`,
-			'PUT',
-			{
-				tmdbId: e.tmdbId,
-				kind: e.kind,
-				season: e.season,
-				start: e.start,
-				end: data.today < e.start ? e.start : data.today,
-				status: 'paused',
-				who: e.who,
-				notes: e.notes
-			},
-			`Paused ${e.title} S${e.season}`
-		);
+		act(() => pauseEntry(e, data.today), `Paused ${e.title} S${e.season}`);
 	const resume = (e: CalEntry) =>
-		send(
-			'/api/entries',
-			'POST',
-			{
-				tmdbId: e.tmdbId,
-				kind: e.kind,
-				season: e.season,
-				start: data.today,
-				status: 'watching',
-				who: e.who
-			},
-			`Resumed ${e.title} S${e.season}`
-		);
-
-	async function remove(entry: CalEntry) {
-		const res = await fetch(`/api/entries/${entry.id}`, { method: 'DELETE' });
-		close();
-		if (res.ok) {
-			await nav({});
-			say('Entry deleted');
-		} else say('Could not delete');
-	}
+		act(() => resumeEntry(e, data.today), `Resumed ${e.title} S${e.season}`);
+	const remove = (e: CalEntry) => act(() => deleteEntry(e), 'Entry deleted');
 
 	function onKey(e: KeyboardEvent) {
 		if (sheet || /INPUT|TEXTAREA|SELECT/.test((e.target as HTMLElement).tagName)) return;
@@ -268,7 +227,7 @@
 		onfinish={() => openLog(e.start, e, { status: 'finished', on: data.today })}
 		onpause={() => void pause(e)}
 		onresume={() => void resume(e)}
-		ondelete={() => remove(e)}
+		ondelete={() => void remove(e)}
 		{busy}
 	/>
 {:else if sheet?.kind === 'day'}
