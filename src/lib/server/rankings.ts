@@ -93,7 +93,7 @@ export async function allRankings(): Promise<Record<string, RankItem[]>> {
 	for (const r of rows) {
 		const s = seenBy.get(`${r.userId}:${r.titleId}`);
 		out[r.user.key]?.push({
-			tmdbId: r.title.tmdbId,
+			tmdbId: r.title.tmdbId!, // rankings only hold TMDB films
 			title: r.title.title,
 			yearLabel: r.title.yearLabel,
 			posterPath: r.title.posterPath,

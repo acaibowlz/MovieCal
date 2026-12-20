@@ -20,6 +20,7 @@ export async function sendEntry(
 export const pauseEntry = (e: CalEntry, today: string) =>
 	sendEntry(`/api/entries/${e.id}`, 'PUT', {
 		tmdbId: e.tmdbId,
+		titleId: e.titleId,
 		kind: e.kind,
 		season: e.season,
 		start: e.start,
@@ -33,6 +34,7 @@ export const pauseEntry = (e: CalEntry, today: string) =>
 export const resumeEntry = (e: CalEntry, today: string) =>
 	sendEntry('/api/entries', 'POST', {
 		tmdbId: e.tmdbId,
+		titleId: e.titleId,
 		kind: e.kind,
 		season: e.season,
 		start: today,

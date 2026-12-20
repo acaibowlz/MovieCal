@@ -1962,3 +1962,30 @@ a.btn {
 		justify-self: start;
 	}
 }
+
+/* small text button, e.g. "Can't find it? Add it manually" */
+.linkish {
+	align-self: flex-start;
+	background: none;
+	border: 0;
+	padding: 2px 0;
+	font: inherit;
+	font-size: 12px;
+	color: var(--muted);
+	text-decoration: underline;
+	text-underline-offset: 2px;
+	cursor: pointer;
+}
+.linkish:hover {
+	color: var(--strong);
+}
+.field input[type='number'] {
+	background: var(--bg);
+	border: 1px solid var(--line);
+	border-radius: var(--radius);
+	padding: 9px 11px;
+	outline: none;
+	width: 100%;
+	min-width: 0;
+	height: calc(1lh + 20px);
+}

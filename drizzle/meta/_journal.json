@@ -43,6 +43,13 @@
       "when": 1797763985619,
       "tag": "0005_share_links",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797770866624,
+      "tag": "0006_manual_titles",
+      "breakpoints": true
     }
   ]
 }

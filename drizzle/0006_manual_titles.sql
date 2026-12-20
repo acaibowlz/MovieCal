@@ -1,0 +1,1 @@
+ALTER TABLE "titles" ALTER COLUMN "tmdb_id" DROP NOT NULL;

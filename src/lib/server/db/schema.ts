@@ -48,7 +48,8 @@ export const titles = pgTable(
 	'titles',
 	{
 		id: serial('id').primaryKey(),
-		tmdbId: integer('tmdb_id').notNull(),
+		/** NULL for a title entered by hand (not on TMDB) */
+		tmdbId: integer('tmdb_id'),
 		kind: titleKind('kind').notNull(),
 		title: text('title').notNull(),
 		/** "2023", "2022–", "2018–2023" */

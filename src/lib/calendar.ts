@@ -8,7 +8,9 @@ export type Stretch = { id: number; start: string; end: string | null; status: S
 
 export type CalEntry = {
 	id: number;
-	tmdbId: number;
+	/** null for a title entered by hand */
+	tmdbId: number | null;
+	titleId: number;
 	kind: 'movie' | 'tv';
 	title: string;
 	yearLabel: string;

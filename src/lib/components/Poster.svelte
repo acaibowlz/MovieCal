@@ -28,7 +28,13 @@
 	const placeholder = $derived(
 		`linear-gradient(${150 + (h % 4) * 15}deg,color-mix(in srgb,var(--accent) ${3 + (h % 4) * 2}%,color-mix(in srgb,var(--strong) ${(h % 3) * 4}%,var(--panel2))),var(--panel))`
 	);
-	const src = $derived(posterUrl(path, size));
+	const url = $derived(posterUrl(path, size));
+	// a pasted link can be broken or refuse hotlinking: fall back to the placeholder
+	let failed = $derived.by(() => {
+		void url; // reset when the link changes
+		return false;
+	});
+	const src = $derived(failed ? null : url);
 </script>
 
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
@@ -38,7 +44,13 @@
 	title="{title}{year ? ` (${year})` : ''}"
 	{onclick}
 >
-	{#if src}<img {src} alt="" loading="lazy" />{/if}
+	{#if src}<img
+			{src}
+			alt=""
+			loading="lazy"
+			referrerpolicy="no-referrer"
+			onerror={() => (failed = true)}
+		/>{/if}
 	{#if dot}<div class="who"><i style:background={dot}></i></div>{/if}
 	{#if !src}<div class="pt">{title}</div>
 		<div class="py">{year}</div>{/if}
