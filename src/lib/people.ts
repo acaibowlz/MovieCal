@@ -35,6 +35,23 @@ export type RankItem = {
 	timesSeen: number;
 };
 
+/** One title on the shared watchlist. */
+export type WatchItem = {
+	titleId: number;
+	tmdbId: number;
+	kind: 'movie' | 'tv';
+	title: string;
+	yearLabel: string;
+	posterPath: string | null;
+	credit: string | null;
+	runtime: number | null;
+	seasons: number | null;
+	/** person key */
+	addedBy: string;
+	/** ISO timestamp; shown as a date in the viewer's own time zone */
+	addedAt: string;
+};
+
 /** A search result as the dropdown first shows it; details load per visible row. */
 export type SearchHit = {
 	tmdbId: number;

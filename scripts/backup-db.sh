@@ -70,13 +70,11 @@ grep -q '^restore-complete' "$dir/log" || {
 	die "Restoring failed; the previous backup is unchanged"
 }
 
-COUNTS="select format('= %s %s', rpad(t, 14), n) from (
-	select 1 o, 'users' t, count(*) n from public.users union all
-	select 2, 'titles', count(*) from public.titles union all
-	select 3, 'entries', count(*) from public.entries union all
-	select 4, 'entry_viewers', count(*) from public.entry_viewers union all
-	select 5, 'rankings', count(*) from public.rankings union all
-	select 6, 'migrations', count(*) from drizzle.__drizzle_migrations) c order by o;"
+# every table except the sign-in sessions
+COUNTS="select format('= %s %s', rpad(table_name, 14),
+	(xpath('/row/n/text()', query_to_xml(format('select count(*) n from %I.%I', table_schema, table_name), false, true, '')))[1])
+	from information_schema.tables
+	where table_schema in ('public', 'drizzle') and table_name <> 'sessions' order by table_name;"
 before=$(source_db psql --no-psqlrc -At -c "$COUNTS")
 after=$(printf '\\pset format unaligned\n\\pset tuples_only on\n%s\n' "$COUNTS" | target_db 2>&1 | grep '^= ') ||
 	die "Could not check the backup"

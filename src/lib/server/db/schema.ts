@@ -137,6 +137,20 @@ export const rankings = pgTable(
 	]
 );
 
+/**
+ * Titles the two want to watch, shared. A row stays after the title is logged but is no longer
+ * shown (see server/watchlist.ts).
+ */
+export const watchlist = pgTable('watchlist', {
+	titleId: integer('title_id')
+		.primaryKey()
+		.references(() => titles.id),
+	addedBy: integer('added_by')
+		.notNull()
+		.references(() => users.id),
+	addedAt: timestamp('added_at', { withTimezone: true }).notNull().defaultNow()
+});
+
 export const rankingsRelations = relations(rankings, ({ one }) => ({
 	title: one(titles, { fields: [rankings.titleId], references: [titles.id] }),
 	user: one(users, { fields: [rankings.userId], references: [users.id] })

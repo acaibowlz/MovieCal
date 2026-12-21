@@ -1694,6 +1694,22 @@ a.btn {
 	color: var(--dim);
 	font-style: italic;
 }
+/* watchlist: who added it, and when */
+.rank-info .added {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin-top: 6px;
+	font-size: 11px;
+	color: var(--muted);
+}
+.rank-info .by {
+	padding: 2px 7px;
+	border-radius: 4px;
+	font-weight: 700;
+	color: var(--strong);
+	background: color-mix(in srgb, var(--c) 30%, transparent);
+}
 .rank-ctl {
 	display: flex;
 	gap: 4px;
@@ -1829,7 +1845,7 @@ a.btn {
 	}
 }
 
-/* ---------- list (diary) ---------- */
+/* ---------- history ---------- */
 .toolbar.list-bar,
 .diary {
 	max-width: 876px;

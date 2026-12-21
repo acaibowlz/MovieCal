@@ -40,6 +40,12 @@ Seasons appear as bars spanning the days you watched them, alongside your film p
 - **Share** your list with a private link. Anyone with the link can see it without
   signing in. Turn the link off at any time, and the old link stops working.
 
+### Watchlist
+
+- One shared list of what you two want to watch, films and series, newest on top.
+- Every title shows who added it and when.
+- Log it, and it leaves the list by itself.
+
 ### Private by design
 
 - Sign in with Google. Only the two email addresses you choose can get in.

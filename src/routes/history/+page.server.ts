@@ -4,7 +4,7 @@ import type { PageServerLoad } from './$types';
 
 const KINDS = ['all', 'movie', 'tv'] as const;
 
-/** Diary list: one year at a time, newest first. Person filter shares the calendar's last choice. */
+/** History: one year at a time, newest first. Person filter shares the calendar's last choice. */
 export const load: PageServerLoad = async ({ url, cookies, locals }) => {
 	const everyone = people();
 	let saved: { who?: string } = {};

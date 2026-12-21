@@ -28,7 +28,7 @@
 			kind: next.kind ?? data.kind,
 			year: String(next.year ?? data.year)
 		});
-		return goto(resolve(`/list?${p.toString()}`), { reset: false });
+		return goto(resolve(`/history?${p.toString()}`), { reset: false });
 	}
 	const KINDS = [
 		['all', 'All'],
@@ -100,7 +100,7 @@
 	}
 </script>
 
-<svelte:head><title>Diary · MovieCal</title></svelte:head>
+<svelte:head><title>History · MovieCal</title></svelte:head>
 
 <Header me={data.me} view={null} onlog={() => (sheet = { kind: 'log' })} />
 
