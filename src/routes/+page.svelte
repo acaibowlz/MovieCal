@@ -1,6 +1,8 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import Brand from '#lib/components/Brand.svelte';
 	import Header from '#lib/components/Header.svelte';
 	import MonthView from '#lib/components/MonthView.svelte';
 	import WeekView from '#lib/components/WeekView.svelte';
@@ -8,6 +10,7 @@
 	import LogSheet from '#lib/components/LogSheet.svelte';
 	import DetailSheet from '#lib/components/DetailSheet.svelte';
 	import DaySheet from '#lib/components/DaySheet.svelte';
+	import ExportSheet from '#lib/components/ExportSheet.svelte';
 	import {
 		iso,
 		overlaps,
@@ -22,6 +25,7 @@
 		type Who
 	} from '#lib/calendar.ts';
 	import { whoColor, whoLabel } from '#lib/people.ts';
+	import { download, drawExport, exportView } from '#lib/exportImage.ts';
 	import { deleteEntry, pauseEntry, resumeEntry } from '#lib/entryActions.ts';
 	import type { PageProps } from './$types';
 
@@ -80,6 +84,7 @@
 		| { kind: 'log'; date: string; entry?: CalEntry; stopAs?: { status: Status; on: string } }
 		| { kind: 'detail'; entry: CalEntry }
 		| { kind: 'day'; date: string }
+		| { kind: 'export'; file: File }
 		| null;
 	let sheet = $state<Sheet>(null);
 	const close = () => (sheet = null);
@@ -123,6 +128,39 @@
 		act(() => resumeEntry(e, data.today), `Resumed ${e.title} S${e.season}`);
 	const remove = (e: CalEntry) => act(() => deleteEntry(e), 'Entry deleted');
 
+	// ---- export the whole view as an image, always in the desktop layout
+	let root = $state<HTMLElement>();
+	let exporting = $state(false);
+	onMount(() => {
+		if (data.exporting && root) void drawExport(root);
+	});
+	async function exportImage() {
+		if (exporting) return;
+		exporting = true;
+		const { view, date, who } = data;
+		const start = iso(viewRange(view, cursor).from);
+		const period = { week: `week-${start}`, month: date.slice(0, 7), year: date.slice(0, 4) }[view];
+		toast = 'Exporting…';
+		clearTimeout(toastTimer);
+		try {
+			const q = new URLSearchParams({ view, date, who, export: '1' });
+			const blob = await exportView(resolve(`/?${q.toString()}`));
+			const file = new File([blob], `moviecal-${period}-${who}.png`, { type: 'image/png' });
+			const phone = matchMedia('(max-width:720px)').matches;
+			if (phone && navigator.canShare?.({ files: [file] })) {
+				toast = '';
+				sheet = { kind: 'export', file };
+			} else {
+				download(file);
+				say('Image exported');
+			}
+		} catch {
+			say('Could not export the image');
+		} finally {
+			exporting = false;
+		}
+	}
+
 	function onKey(e: KeyboardEvent) {
 		if (sheet || /INPUT|TEXTAREA|SELECT/.test((e.target as HTMLElement).tagName)) return;
 		if (e.metaKey || e.ctrlKey || e.altKey) return;
@@ -147,68 +185,97 @@
 <svelte:window onkeydown={onKey} />
 <svelte:head><title>MovieCal</title></svelte:head>
 
-<Header me={data.me} view={data.view} onview={(v) => nav({ view: v })} onlog={() => openLog()} />
+{#if !data.exporting}
+	<Header me={data.me} view={data.view} onview={(v) => nav({ view: v })} onlog={() => openLog()} />
+{/if}
 
-<div class="toolbar">
-	<button class="btn icon-btn" type="button" title="Previous (←)" onclick={() => shift(-1)}>
-		‹
-	</button>
-	<button class="btn icon-btn" type="button" title="Next (→)" onclick={() => shift(1)}>›</button>
-	<button class="btn" type="button" onclick={() => nav({ date: data.today })}>Today</button>
-	<h1>{viewTitle(data.view, cursor)}</h1>
-	<div class="seg sm" id="whoFilter">
-		{#each [...data.people.map((p) => p.key), 'together'] as k (k)}
-			<button type="button" class={{ on: data.who === k }} onclick={() => nav({ who: k })}>
-				<span class="pdot" style:background={whoColor(k, data.people)}></span>{whoLabel(
-					k,
-					data.people
-				)}
+<div class={['view', { exporting: data.exporting }]} bind:this={root}>
+	{#if data.exporting}
+		<header><div class="logo"><Brand /></div></header>
+	{/if}
+	<div class="toolbar">
+		{#if !data.exporting}
+			<button class="btn icon-btn" type="button" title="Previous (←)" onclick={() => shift(-1)}>
+				‹
 			</button>
-		{/each}
+			<button class="btn icon-btn" type="button" title="Next (→)" onclick={() => shift(1)}>
+				›
+			</button>
+			<button class="btn" type="button" onclick={() => nav({ date: data.today })}>Today</button>
+		{/if}
+		<h1>{viewTitle(data.view, cursor)}</h1>
+		{#if !data.exporting}
+			<div class="seg sm" id="whoFilter">
+				{#each [...data.people.map((p) => p.key), 'together'] as k (k)}
+					<button type="button" class={{ on: data.who === k }} onclick={() => nav({ who: k })}>
+						<span class="pdot" style:background={whoColor(k, data.people)}></span>{whoLabel(
+							k,
+							data.people
+						)}
+					</button>
+				{/each}
+			</div>
+		{/if}
+		<div class="spacer"></div>
+		<div class="stats">
+			<div><b>{stats.films}</b>films</div>
+			<div><b>{stats.series}</b>series</div>
+			<div><b>{stats.hours}h</b>watched</div>
+			<div><b>{stats.avg}</b>avg ★</div>
+		</div>
+		{#if !data.exporting}
+			<button
+				class="btn icon-btn export-btn"
+				type="button"
+				title="Export as image"
+				aria-label="Export as image"
+				disabled={exporting}
+				onclick={exportImage}
+			>
+				<svg viewBox="0 0 16 16" aria-hidden="true">
+					<path d="M8 2v8M4.8 7 8 10.2 11.2 7M2.5 11v2.5h11V11" />
+				</svg>
+			</button>
+		{/if}
 	</div>
-	<div class="spacer"></div>
-	<div class="stats">
-		<div><b>{stats.films}</b>films</div>
-		<div><b>{stats.series}</b>series</div>
-		<div><b>{stats.hours}h</b>watched</div>
-		<div><b>{stats.avg}</b>avg ★</div>
-	</div>
+
+	<main>
+		{#if data.view === 'month'}
+			<MonthView
+				{cursor}
+				{today}
+				{films}
+				{series}
+				people={data.people}
+				onopen={openEntry}
+				onday={(date) => (sheet = { kind: 'day', date })}
+				onadd={(date) => openLog(date)}
+			/>
+		{:else if data.view === 'week'}
+			<WeekView
+				{cursor}
+				{today}
+				{films}
+				{series}
+				people={data.people}
+				onopen={openEntry}
+				onadd={(date) => openLog(date)}
+			/>
+		{:else}
+			<YearView
+				year={cursor.getFullYear()}
+				{today}
+				{films}
+				{series}
+				onmonth={(m) => nav({ view: 'month', date: iso(new Date(cursor.getFullYear(), m, 1)) })}
+			/>
+		{/if}
+	</main>
 </div>
 
-<main>
-	{#if data.view === 'month'}
-		<MonthView
-			{cursor}
-			{today}
-			{films}
-			{series}
-			people={data.people}
-			onopen={openEntry}
-			onday={(date) => (sheet = { kind: 'day', date })}
-			onadd={(date) => openLog(date)}
-		/>
-	{:else if data.view === 'week'}
-		<WeekView
-			{cursor}
-			{today}
-			{films}
-			{series}
-			people={data.people}
-			onopen={openEntry}
-			onadd={(date) => openLog(date)}
-		/>
-	{:else}
-		<YearView
-			year={cursor.getFullYear()}
-			{today}
-			{films}
-			{series}
-			onmonth={(m) => nav({ view: 'month', date: iso(new Date(cursor.getFullYear(), m, 1)) })}
-		/>
-	{/if}
-</main>
-
-<button class="fab" type="button" title="Log" onclick={() => openLog()}>+</button>
+{#if !data.exporting}
+	<button class="fab" type="button" title="Log" onclick={() => openLog()}>+</button>
+{/if}
 <div class={['toast', { show: !!toast }]}>{toast}</div>
 
 {#if sheet?.kind === 'log'}
@@ -247,4 +314,6 @@
 		onopen={openEntry}
 		onadd={() => openLog(ds)}
 	/>
+{:else if sheet?.kind === 'export'}
+	<ExportSheet file={sheet.file} onclose={close} />
 {/if}

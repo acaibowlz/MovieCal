@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import Brand from './Brand.svelte';
 	import type { View } from '#lib/calendar.ts';
 
 	type Props = {
@@ -30,11 +31,7 @@
 
 <header>
 	<a class="logo" href={resolve('/')}>
-		<span class="dots">
-			<i style="background:var(--dot1)"></i><i style="background:var(--dot2)"></i><i
-				style="background:var(--dot3)"
-			></i>
-		</span>MovieCal
+		<Brand />
 	</a>
 	<div class="spacer"></div>
 	<div class="seg">

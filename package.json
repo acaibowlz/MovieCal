@@ -47,6 +47,7 @@
 	"dependencies": {
 		"arctic": "^3.7.0",
 		"drizzle-orm": "^0.45.4",
+		"modern-screenshot": "^4.7.0",
 		"postgres": "^4.3.0"
 	},
 	"engines": {

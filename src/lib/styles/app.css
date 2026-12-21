@@ -2044,3 +2044,49 @@ a.btn {
 		font-size: 16px;
 	}
 }
+
+/* ---------- image export (exportImage.ts) ---------- */
+.export-btn {
+	flex: none;
+	margin-left: 10px;
+}
+.export-btn svg {
+	width: 16px;
+	height: 16px;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.6;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+.view.exporting {
+	background: var(--bg);
+	-webkit-text-size-adjust: 100%;
+	text-size-adjust: 100%;
+}
+:root:has(.view.exporting) {
+	overflow: hidden; /* no scrollbar taking width in the frame */
+}
+.view.exporting .dadd {
+	display: none;
+}
+.view.exporting main {
+	padding-bottom: 28px;
+}
+.export-sheet .body img {
+	display: block;
+	width: 100%;
+	max-height: 60vh;
+	object-fit: contain;
+}
+@media (max-width: 720px) {
+	/* on the stats row, after the numbers */
+	.toolbar .stats:has(+ .export-btn) {
+		width: auto;
+		flex: 1 1 calc(100% - 56px);
+	}
+	.export-btn {
+		order: 3;
+		margin-left: 8px;
+	}
+}

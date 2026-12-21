@@ -40,6 +40,8 @@ export const load: PageServerLoad = async ({ url, cookies, locals }) => {
 		who,
 		date,
 		today,
+		/** drawn in a hidden frame for the image export: no buttons, see exportImage.ts */
+		exporting: url.searchParams.has('export'),
 		people: everyone,
 		me: { key: locals.user!.key, name: locals.user!.name },
 		entries: await entriesInRange(iso(from), iso(to), who)
