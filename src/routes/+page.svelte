@@ -10,7 +10,6 @@
 	import LogSheet from '#lib/components/LogSheet.svelte';
 	import DetailSheet from '#lib/components/DetailSheet.svelte';
 	import DaySheet from '#lib/components/DaySheet.svelte';
-	import ExportSheet from '#lib/components/ExportSheet.svelte';
 	import {
 		iso,
 		overlaps,
@@ -84,7 +83,6 @@
 		| { kind: 'log'; date: string; entry?: CalEntry; stopAs?: { status: Status; on: string } }
 		| { kind: 'detail'; entry: CalEntry }
 		| { kind: 'day'; date: string }
-		| { kind: 'export'; file: File }
 		| null;
 	let sheet = $state<Sheet>(null);
 	const close = () => (sheet = null);
@@ -136,24 +134,23 @@
 	});
 	async function exportImage() {
 		if (exporting) return;
-		exporting = true;
 		const { view, date, who } = data;
+		const q = new URLSearchParams({ view, date, who }).toString();
+		// phone: show the image in a new tab (opened right on the tap, or it would be blocked)
+		if (matchMedia('(max-width:720px)').matches) {
+			window.open(resolve(`/export?${q}`), '_blank');
+			return;
+		}
+		exporting = true;
 		const start = iso(viewRange(view, cursor).from);
 		const period = { week: `week-${start}`, month: date.slice(0, 7), year: date.slice(0, 4) }[view];
 		toast = 'Exporting…';
 		clearTimeout(toastTimer);
 		try {
-			const q = new URLSearchParams({ view, date, who, export: '1' });
-			const blob = await exportView(resolve(`/?${q.toString()}`));
+			const blob = await exportView(resolve(`/?${q}&export=1`));
 			const file = new File([blob], `moviecal-${period}-${who}.png`, { type: 'image/png' });
-			const phone = matchMedia('(max-width:720px)').matches;
-			if (phone && navigator.canShare?.({ files: [file] })) {
-				toast = '';
-				sheet = { kind: 'export', file };
-			} else {
-				download(file);
-				say('Image exported');
-			}
+			download(file);
+			say('Image exported');
 		} catch {
 			say('Could not export the image');
 		} finally {
@@ -314,6 +311,4 @@
 		onopen={openEntry}
 		onadd={() => openLog(ds)}
 	/>
-{:else if sheet?.kind === 'export'}
-	<ExportSheet file={sheet.file} onclose={close} />
 {/if}
