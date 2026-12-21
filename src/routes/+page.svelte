@@ -64,7 +64,11 @@
 		);
 		return {
 			films: f.length,
-			series: s.length,
+			// year view counts seasons finished that year, like its month cards and posters
+			series:
+				data.view === 'year'
+					? s.filter((e) => e.status === 'finished' && e.end && parse(e.end) <= to).length
+					: s.length,
 			hours: Math.round(minutes / 60),
 			avg: rs.length ? (rs.reduce((a, r) => a + r, 0) / rs.length / 2).toFixed(1) : '–'
 		};

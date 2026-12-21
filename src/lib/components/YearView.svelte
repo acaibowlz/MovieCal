@@ -1,6 +1,6 @@
 <script lang="ts">
 	import Poster from './Poster.svelte';
-	import { iso, MONTHS, overlaps, seasonsFinishedOn, type CalEntry } from '#lib/calendar.ts';
+	import { iso, MONTHS, seasonsFinishedOn, type CalEntry } from '#lib/calendar.ts';
 
 	type Props = {
 		year: number;
@@ -33,7 +33,7 @@
 				pad: (first.getDay() + 6) % 7,
 				cells,
 				films: mf.length,
-				series: series.filter((s) => overlaps(s, first, last, today)).length,
+				series: all.length - mf.length, // finished this month, same as the posters
 				posters: all.slice(0, MAX_POSTERS),
 				more: Math.max(0, all.length - MAX_POSTERS)
 			};
