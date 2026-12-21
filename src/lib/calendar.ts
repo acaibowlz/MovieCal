@@ -206,7 +206,7 @@ export function spanLabel(e: Pick<CalEntry, 'start' | 'end' | 'status'>, withYea
 	return `${range} · ${dayDiff(st, en) + 1} days`;
 }
 
-/** Popup title for a day: "December 20, 2026" */
+/** A day in full: "December 20, 2026" */
 export const dayTitle = (ds: string) =>
 	parse(ds).toLocaleDateString('en', {
 		month: 'long',

@@ -2,8 +2,8 @@
 	import Sheet from './Sheet.svelte';
 	import Poster from './Poster.svelte';
 	import {
+		dayTitle,
 		entryTitle,
-		parse,
 		spanLabel,
 		stars,
 		STATUS_LABEL,
@@ -64,14 +64,7 @@
 				<dd>{STATUS_LABEL[e.status]}</dd>{/if}
 			<dt>Watched</dt>
 			<dd>
-				{tv
-					? spanLabel(e)
-					: parse(e.start).toLocaleDateString('en', {
-							weekday: 'long',
-							year: 'numeric',
-							month: 'long',
-							day: 'numeric'
-						})}
+				{tv ? spanLabel(e) : dayTitle(e.start)}
 			</dd>
 			<dt>Who</dt>
 			<dd>
