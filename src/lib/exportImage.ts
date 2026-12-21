@@ -60,6 +60,10 @@ export async function drawExport(node: HTMLElement) {
 		blob = await domToBlob(node, {
 			// a phone-wide image needs more pixels to stay sharp when zoomed
 			scale: Math.min(isPhone() ? 3 : 2, Math.sqrt(MAX_PIXELS / (width * height))),
+			// Firefox: the library drops "margin: 0" on headings, and the browser's own margin comes back
+			onCloneEachNode: (n) => {
+				if (n instanceof HTMLHeadingElement && !n.style.margin) n.style.margin = '0';
+			},
 			filter: (n) => !(n instanceof Element) || getComputedStyle(n).display !== 'none'
 		});
 	} catch (e) {
