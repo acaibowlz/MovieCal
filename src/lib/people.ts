@@ -46,6 +46,10 @@ export type WatchItem = {
 	credit: string | null;
 	runtime: number | null;
 	seasons: number | null;
+	/** tv only: the season to watch; null = any */
+	season: number | null;
+	/** tv only: episodes in that season, or in the whole show */
+	episodes: number | null;
 	/** person key */
 	addedBy: string;
 	/** ISO timestamp; shown as a date in the viewer's own time zone */

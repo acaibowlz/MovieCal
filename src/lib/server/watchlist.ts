@@ -1,16 +1,25 @@
-import { and, desc, eq, exists, gt, notExists } from 'drizzle-orm';
+import { and, desc, eq, exists, gt, isNull, notExists, or } from 'drizzle-orm';
 import { db } from './db';
 import { entries, titles, users, watchlist, type User } from './db/schema';
-import { details } from './tmdb';
+import { fullDetails } from './tmdb';
 import { InputError, upsertTitle } from './entries';
 import type { WatchItem } from '#lib/people.ts';
 
-/** Diary entries made after the title was put on the watchlist: it has been watched (or started). */
+/**
+ * Diary entries made after the title was put on the watchlist: it has been watched (or started).
+ * If a season was chosen, only that season counts.
+ */
 const loggedSince = () =>
 	db
 		.select({ id: entries.id })
 		.from(entries)
-		.where(and(eq(entries.titleId, watchlist.titleId), gt(entries.createdAt, watchlist.addedAt)));
+		.where(
+			and(
+				eq(entries.titleId, watchlist.titleId),
+				gt(entries.createdAt, watchlist.addedAt),
+				or(isNull(watchlist.season), eq(entries.season, watchlist.season))
+			)
+		);
 
 /**
  * The shared list, newest first. A title leaves it once it is logged; this is worked out here
@@ -18,13 +27,18 @@ const loggedSince = () =>
  */
 export async function allWatchlist(): Promise<WatchItem[]> {
 	const rows = await db
-		.select({ title: titles, addedBy: users.key, addedAt: watchlist.addedAt })
+		.select({
+			title: titles,
+			season: watchlist.season,
+			addedBy: users.key,
+			addedAt: watchlist.addedAt
+		})
 		.from(watchlist)
 		.innerJoin(titles, eq(titles.id, watchlist.titleId))
 		.innerJoin(users, eq(users.id, watchlist.addedBy))
 		.where(notExists(loggedSince()))
 		.orderBy(desc(watchlist.addedAt));
-	return rows.map(({ title: t, addedBy, addedAt }) => ({
+	return rows.map(({ title: t, season, addedBy, addedAt }) => ({
 		titleId: t.id,
 		tmdbId: t.tmdbId!, // only TMDB titles can be added
 		kind: t.kind,
@@ -32,8 +46,13 @@ export async function allWatchlist(): Promise<WatchItem[]> {
 		yearLabel: t.yearLabel,
 		posterPath: t.posterPath,
 		credit: t.credit,
-		runtime: t.runtime,
+		runtime: (season && t.seasonRuntimes?.[season - 1]) || t.runtime,
 		seasons: t.seasonEpisodes?.length ?? null,
+		season,
+		episodes:
+			(season
+				? t.seasonEpisodes?.[season - 1]
+				: t.seasonEpisodes?.reduce((sum, n) => sum + n, 0)) || null,
 		addedBy,
 		addedAt: addedAt.toISOString()
 	}));
@@ -42,7 +61,7 @@ export async function allWatchlist(): Promise<WatchItem[]> {
 export async function addToWatchlist(kind: unknown, tmdbId: unknown, by: User) {
 	if ((kind !== 'movie' && kind !== 'tv') || !Number.isInteger(tmdbId) || (tmdbId as number) < 1)
 		throw new InputError('Unknown title');
-	const info = await details(kind, tmdbId as number);
+	const info = await fullDetails(kind, tmdbId as number);
 	await db.transaction(async (tx) => {
 		const title = await upsertTitle(tx, info);
 		const now = new Date();
@@ -51,11 +70,27 @@ export async function addToWatchlist(kind: unknown, tmdbId: unknown, by: User) {
 			.values({ titleId: title.id, addedBy: by.id, addedAt: now })
 			.onConflictDoUpdate({
 				target: watchlist.titleId,
-				set: { addedBy: by.id, addedAt: now },
+				set: { season: null, addedBy: by.id, addedAt: now },
 				// watched before and wanted again: a new addition. Still on the list: keep who added it
 				setWhere: exists(loggedSince())
 			});
 	});
+}
+
+/** Chooses which season of a listed series to watch; null = any. */
+export async function setWatchlistSeason(titleId: number, season: unknown) {
+	const title = await db.query.titles.findFirst({ where: eq(titles.id, titleId) });
+	if (title?.kind !== 'tv') throw new InputError('Series not found');
+	const seasons = title.seasonEpisodes?.length ?? 0;
+	if (
+		season !== null &&
+		!(Number.isInteger(season) && (season as number) >= 1 && (season as number) <= seasons)
+	)
+		throw new InputError('Invalid season');
+	await db
+		.update(watchlist)
+		.set({ season: season as number | null })
+		.where(eq(watchlist.titleId, titleId));
 }
 
 export async function removeFromWatchlist(titleId: number) {

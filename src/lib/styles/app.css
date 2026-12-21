@@ -1694,6 +1694,15 @@ a.btn {
 	color: var(--dim);
 	font-style: italic;
 }
+/* watchlist: which season of a series */
+.wseason {
+	padding: 2px 4px;
+	font: inherit;
+	color: var(--text);
+	background: var(--panel2);
+	border: 1px solid var(--line);
+	border-radius: 6px;
+}
 /* watchlist: who added it, and when */
 .rank-info .added {
 	display: flex;
@@ -2056,7 +2065,8 @@ a.btn {
 @media (max-width: 720px) {
 	input,
 	textarea,
-	.field select {
+	.field select,
+	.wseason {
 		font-size: 16px;
 	}
 }

@@ -15,12 +15,14 @@
 	const fmtAdded = (at: string) =>
 		new Date(at).toLocaleDateString('en', { month: 'short', day: 'numeric', year: 'numeric' });
 	const about = (f: WatchItem) =>
-		[
-			f.credit,
-			f.kind === 'tv'
-				? f.seasons && `${f.seasons} season${f.seasons > 1 ? 's' : ''}`
-				: f.runtime && `${f.runtime} min`
-		]
+		(f.kind === 'tv'
+			? [
+					f.credit,
+					f.episodes && `${f.episodes} episode${f.episodes > 1 ? 's' : ''}`,
+					f.runtime && `~${f.runtime} min each`
+				]
+			: [f.credit, f.runtime && `${f.runtime} min`]
+		)
 			.filter(Boolean)
 			.join(' · ');
 
@@ -49,6 +51,12 @@
 			body: JSON.stringify({ kind: r.kind, tmdbId: r.tmdbId })
 		});
 	}
+	const setSeason = (f: WatchItem, season: number | null) =>
+		void send(`/api/watchlist/${f.titleId}`, {
+			method: 'PATCH',
+			headers: { 'content-type': 'application/json' },
+			body: JSON.stringify({ season })
+		});
 	const remove = (f: WatchItem) => void send(`/api/watchlist/${f.titleId}`, { method: 'DELETE' });
 </script>
 
@@ -86,7 +94,23 @@
 				</div>
 				<div class="rank-info">
 					<div class="t">{f.title} <small>{f.yearLabel}</small></div>
-					<div class="s">{about(f)}</div>
+					<div class="s">
+						{about(f)}
+						{#if f.kind === 'tv' && f.seasons && f.seasons > 1}
+							<select
+								class="wseason"
+								aria-label="Season of {f.title}"
+								disabled={saving}
+								value={f.season}
+								onchange={(e) => setSeason(f, Number(e.currentTarget.value) || null)}
+							>
+								<option value={null}>Any season</option>
+								{#each { length: f.seasons }, i (i)}
+									<option value={i + 1}>Season {i + 1}</option>
+								{/each}
+							</select>
+						{/if}
+					</div>
 					<div class="added">
 						<span class="by" style:--c={whoColor(f.addedBy, data.people)}>
 							{whoLabel(f.addedBy, data.people)}

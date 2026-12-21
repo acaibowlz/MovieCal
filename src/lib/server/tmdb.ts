@@ -9,9 +9,10 @@ export type TitleDetails = {
 	yearLabel: string;
 	firstYear: number | null;
 	posterPath: string | null;
-	runtime: number | null; // movie runtime / typical episode runtime
+	runtime: number | null; // movie runtime / episode length: a guess from details(), the average from fullDetails()
 	credit: string | null; // movie director / tv network
 	seasonEpisodes: number[] | null; // tv: episodes per season, index 0 = season 1
+	seasonRuntimes?: (number | null)[]; // tv, fullDetails() only: average episode length per season
 };
 
 async function tmdb<T>(path: string, params: Record<string, string> = {}): Promise<T> {
@@ -98,6 +99,47 @@ export async function details(kind: 'movie' | 'tv', tmdbId: number): Promise<Tit
 			seasonEpisodes: seasons.map((s) => s.episode_count)
 		};
 	}
+	cache.set(key, { at: Date.now(), value });
+	return value;
+}
+
+const average = (minutes: number[]) =>
+	minutes.length ? Math.round(minutes.reduce((a, b) => a + b, 0) / minutes.length) : null;
+
+/**
+ * Details to save: for a series, also the real average episode length of each season and of the
+ * show. Kept out of details(), which runs for every search result, because the reply is large.
+ */
+export async function fullDetails(kind: 'movie' | 'tv', tmdbId: number): Promise<TitleDetails> {
+	const base = await details(kind, tmdbId);
+	const count = base.seasonEpisodes?.length ?? 0;
+	if (!count) return base;
+	const key = `full:${kind}:${tmdbId}`;
+	const hit = cache.get(key);
+	if (hit && Date.now() - hit.at < DAY) return hit.value;
+
+	// TMDB adds up to 20 seasons to one reply
+	const paths = Array.from({ length: count }, (_, i) => `season/${i + 1}`);
+	const chunks = [];
+	for (let i = 0; i < count; i += 20) chunks.push(paths.slice(i, i + 20).join(','));
+	const replies = await Promise.all(
+		chunks.map((append_to_response) =>
+			tmdb<Record<string, { episodes?: { runtime: number | null }[] } | undefined>>(
+				`/tv/${tmdbId}`,
+				{ append_to_response }
+			)
+		)
+	);
+	const seasons = Object.assign({}, ...replies) as (typeof replies)[number];
+	// episodes without a length yet (not aired) are left out
+	const lengths = paths.map((p) =>
+		(seasons[p]?.episodes ?? []).map((e) => e.runtime ?? 0).filter((m) => m > 0)
+	);
+	const value = {
+		...base,
+		runtime: average(lengths.flat()) ?? base.runtime,
+		seasonRuntimes: lengths.map(average)
+	};
 	cache.set(key, { at: Date.now(), value });
 	return value;
 }

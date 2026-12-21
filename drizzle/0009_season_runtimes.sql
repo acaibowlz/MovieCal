@@ -1,0 +1,1 @@
+ALTER TABLE "titles" ADD COLUMN "season_runtimes" jsonb;

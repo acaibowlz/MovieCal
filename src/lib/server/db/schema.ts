@@ -56,12 +56,14 @@ export const titles = pgTable(
 		yearLabel: text('year_label').notNull(),
 		firstYear: integer('first_year'),
 		posterPath: text('poster_path'),
-		/** movie: runtime; tv: typical episode runtime (minutes) */
+		/** movie: runtime; tv: average episode length over the whole show (minutes) */
 		runtime: integer('runtime'),
 		/** movie: director; tv: network */
 		credit: text('credit'),
 		/** tv only: episode count per season, index 0 = season 1 */
 		seasonEpisodes: jsonb('season_episodes').$type<number[]>(),
+		/** tv only: average episode length per season (minutes), same order; null = not known */
+		seasonRuntimes: jsonb('season_runtimes').$type<(number | null)[]>(),
 		updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
 	},
 	(t) => [unique('titles_tmdb_kind').on(t.tmdbId, t.kind)]
@@ -145,6 +147,8 @@ export const watchlist = pgTable('watchlist', {
 	titleId: integer('title_id')
 		.primaryKey()
 		.references(() => titles.id),
+	/** tv only: the season they want to watch; NULL = any */
+	season: smallint('season'),
 	addedBy: integer('added_by')
 		.notNull()
 		.references(() => users.id),

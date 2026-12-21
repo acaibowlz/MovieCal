@@ -43,7 +43,7 @@ Seasons appear as bars spanning the days you watched them, alongside your film p
 ### Watchlist
 
 - One shared list of what you two want to watch, films and series, newest on top.
-- Every title shows who added it and when.
+- Every title shows who added it and when. For a series, pick the season you mean.
 - Log it, and it leaves the list by itself.
 
 ### Private by design

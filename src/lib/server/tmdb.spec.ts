@@ -23,6 +23,35 @@ function fakeFetch(input: string | URL) {
 	);
 }
 
+describe('fullDetails', () => {
+	afterEach(() => vi.unstubAllGlobals());
+
+	it('averages the known episode lengths per season, asking for 20 seasons at a time', async () => {
+		const spy = vi.fn((input: string | URL) => {
+			const asked = new URL(String(input)).searchParams.get('append_to_response');
+			const seasons = Array.from({ length: 22 }, (_, i) => ({
+				season_number: i + 1,
+				episode_count: 3
+			}));
+			const show = { id: 900, name: 'Show', seasons, last_episode_to_air: { runtime: 90 } };
+			// season 1: 40, 50, not aired yet; season 22: nothing known; the rest: 60 each
+			const episodes = (n: number) =>
+				(n === 1 ? [40, 50, null] : n === 22 ? [null] : [60, 60, 60]).map((runtime) => ({
+					runtime
+				}));
+			const extra = (asked?.split(',') ?? []).map((p) => [p, { episodes: episodes(+p.slice(7)) }]);
+			return Response.json({ ...show, ...Object.fromEntries(extra) });
+		});
+		vi.stubGlobal('fetch', spy);
+		const { details, fullDetails } = await import('./tmdb');
+		expect((await details('tv', 900)).runtime).toBe(90); // the guess: the latest episode
+		const d = await fullDetails('tv', 900);
+		expect(d.seasonRuntimes).toEqual([45, ...Array<number>(20).fill(60), null]);
+		expect(d.runtime).toBe(60); // (90 + 20 × 180) / 62
+		expect(spy).toHaveBeenCalledTimes(3); // details once, then seasons 1–20 and 21–22
+	});
+});
+
 describe('search chunks', () => {
 	afterEach(() => vi.unstubAllGlobals());
 

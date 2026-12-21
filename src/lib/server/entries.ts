@@ -1,7 +1,7 @@
 import { and, count, eq, gte, inArray, isNull, lte, or, sql } from 'drizzle-orm';
 import { db } from './db';
 import { entries, entryViewers, titles, type User } from './db/schema';
-import { details, type TitleDetails } from './tmdb';
+import { fullDetails, type TitleDetails } from './tmdb';
 import { upsertUser } from './auth';
 import { isValidDate, type CalEntry, type Status, type Stretch } from '#lib/calendar.ts';
 import { ALLOWED_USERS } from '$app/env/private';
@@ -81,7 +81,7 @@ export async function entriesInRange(from: string, to: string, who: string): Pro
 			title: r.title.title,
 			yearLabel: r.title.yearLabel,
 			posterPath: r.title.posterPath,
-			runtime: r.title.runtime,
+			runtime: (r.season && r.title.seasonRuntimes?.[r.season - 1]) || r.title.runtime,
 			credit: r.title.credit,
 			seasons: r.title.seasonEpisodes?.length ?? null,
 			episodes: r.season ? r.title.seasonEpisodes?.[r.season - 1] || null : null,
@@ -219,7 +219,7 @@ const MAX_SEASONS = 100;
 /** Where the entry's title comes from: TMDB, a hand-entered title, or one already saved. */
 async function resolveTitle(input: SaveInput): Promise<TitleSource> {
 	if (Number.isInteger(input.tmdbId))
-		return { from: 'tmdb', info: await details(input.kind, input.tmdbId!) };
+		return { from: 'tmdb', info: await fullDetails(input.kind, input.tmdbId!) };
 
 	const existing = Number.isInteger(input.titleId)
 		? await db.query.titles.findFirst({ where: eq(titles.id, input.titleId!) })
