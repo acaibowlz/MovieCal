@@ -1,7 +1,6 @@
 <script lang="ts">
 	import Bars from './Bars.svelte';
 	import Poster from './Poster.svelte';
-	import SeasonBadge from './SeasonBadge.svelte';
 	import {
 		addDays,
 		DOW,
@@ -9,7 +8,7 @@
 		iso,
 		packLanes,
 		overlaps,
-		seasonsEndedOn,
+		seasonsFinishedOn,
 		stackOn,
 		viewRange,
 		type CalEntry
@@ -44,8 +43,8 @@
 				return {
 					d,
 					ds,
-					// films first, then seasons that ended this day
-					items: [...films.filter((f) => f.start === ds), ...seasonsEndedOn(weekSeries, ds)],
+					// films first, then seasons finished this day
+					items: [...films.filter((f) => f.start === ds), ...seasonsFinishedOn(weekSeries, ds)],
 					stack: stackOn(weekSeries, lane, d, MAX, today),
 					hidden: hiddenOn(weekSeries, lane, d, MAX, today)
 				};
@@ -120,7 +119,7 @@
 								dot={whoColor(f.who, people)}
 								onclick={() => onopen(f)}
 							>
-								{#if f.kind === 'tv'}<SeasonBadge entry={f} />{/if}
+								{#if f.kind === 'tv'}<span class="sbadge">S{f.season}</span>{/if}
 							</Poster>
 						{/if}
 						{#if day.items.length > 1}

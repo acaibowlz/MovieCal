@@ -1,7 +1,6 @@
 <script lang="ts">
 	import Poster from './Poster.svelte';
-	import SeasonBadge from './SeasonBadge.svelte';
-	import { iso, MONTHS, overlaps, seasonsEndedOn, type CalEntry } from '#lib/calendar.ts';
+	import { iso, MONTHS, overlaps, seasonsFinishedOn, type CalEntry } from '#lib/calendar.ts';
 
 	type Props = {
 		year: number;
@@ -21,8 +20,11 @@
 			const mf = films.filter((f) => f.start.startsWith(prefix));
 			const cells = Array.from({ length: last.getDate() }, (_, i) => {
 				const ds = `${prefix}-${String(i + 1).padStart(2, '0')}`;
-				// films seen and seasons ended that day, in date order
-				return { ds, items: [...mf.filter((f) => f.start === ds), ...seasonsEndedOn(series, ds)] };
+				// films seen and seasons finished that day, in date order
+				return {
+					ds,
+					items: [...mf.filter((f) => f.start === ds), ...seasonsFinishedOn(series, ds)]
+				};
 			});
 			const all = cells.flatMap((c) => c.items);
 			return {
@@ -64,7 +66,7 @@
 				<div class="ystrip">
 					{#each mo.posters as f (f.id)}
 						<Poster title={f.title} year={f.yearLabel} path={f.posterPath} size="w154">
-							{#if f.kind === 'tv'}<SeasonBadge entry={f} />{/if}
+							{#if f.kind === 'tv'}<span class="sbadge">S{f.season}</span>{/if}
 						</Poster>
 					{/each}
 					{#if mo.more}<div class="ymore">

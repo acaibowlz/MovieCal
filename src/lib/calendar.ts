@@ -201,9 +201,9 @@ export function spanLabel(e: Pick<CalEntry, 'start' | 'end' | 'status'>) {
 	return `${range} · ${dayDiff(st, en) + 1} days`;
 }
 
-/** Seasons finished or dropped on a day: they get a poster there, like a film. */
-export const seasonsEndedOn = (series: CalEntry[], ds: string) =>
-	series.filter((e) => e.end === ds && (e.status === 'finished' || e.status === 'dropped'));
+/** Seasons finished on a day: they get a poster there, like a film. */
+export const seasonsFinishedOn = (series: CalEntry[], ds: string) =>
+	series.filter((e) => e.end === ds && e.status === 'finished');
 
 export const STATUS_LABEL: Record<Status, string> = {
 	watching: 'Watching',

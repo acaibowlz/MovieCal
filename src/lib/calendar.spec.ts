@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
 	barSegments,
 	isValidDate,
-	seasonsEndedOn,
+	seasonsFinishedOn,
 	spanLabel,
 	packLanes,
 	parse,
@@ -89,7 +89,7 @@ describe('stackOn', () => {
 });
 
 describe('helpers', () => {
-	it('gives a poster to seasons finished or dropped that day, not paused or running ones', () => {
+	it('gives a poster only to seasons finished that day', () => {
 		const at = (id: number, status: CalEntry['status'], end: string | null) =>
 			({ id, status, end }) as CalEntry;
 		const list = [
@@ -99,7 +99,7 @@ describe('helpers', () => {
 			at(4, 'watching', null),
 			at(5, 'finished', '2026-03-11')
 		];
-		expect(seasonsEndedOn(list, '2026-03-10').map((e) => e.id)).toEqual([1, 2]);
+		expect(seasonsFinishedOn(list, '2026-03-10').map((e) => e.id)).toEqual([1]);
 	});
 	it('labels stretches by status', () => {
 		expect(spanLabel({ start: '2026-03-01', end: '2026-03-10', status: 'paused' })).toBe(
