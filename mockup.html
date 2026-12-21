@@ -342,6 +342,33 @@
     .toast{bottom:92px}
   }
   kbd{background:var(--panel2);border:1px solid var(--line);border-radius:3px;padding:0 4px;font-size:11px}
+
+  /* ===== DEMO: series ideas (toggle "Series ideas" in the header) ===== */
+  .ideas-toggle{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--muted);cursor:pointer;user-select:none}
+  .ideas-toggle input{accent-color:var(--accent)}
+  /* 1. Now watching shelf */
+  .shelf{display:flex;gap:10px;padding:0 28px 12px;overflow-x:auto;scrollbar-width:none}
+  .shelf-h{font-size:11px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:var(--muted);padding:2px 28px 8px}
+  .scard{flex:none;display:flex;gap:10px;align-items:stretch;background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--c);border-radius:var(--radius);padding:8px 10px 8px 8px;min-width:250px;cursor:pointer}
+  .scard:hover{background:var(--panel2)}
+  .scard .poster{width:44px;flex:none;padding:0}
+  .scard .poster .pt,.scard .poster .py{display:none}
+  .scard .si{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+  .scard .st{font-weight:700;color:var(--strong);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .scard .st small{color:var(--muted);font-weight:600;margin-left:4px}
+  .scard .ss{font-size:11px;color:var(--muted)}
+  .scard .sa{display:flex;gap:6px;margin-top:auto}
+  .scard .sa button{font:inherit;font-size:11px;font-weight:700;padding:3px 8px;border-radius:4px;border:1px solid var(--line);background:var(--bg);color:var(--text);cursor:pointer}
+  .scard .sa button:hover{border-color:var(--accent);color:var(--strong)}
+  .chip{font-size:9px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;padding:2px 6px;border-radius:3px;align-self:flex-start;line-height:1.2}
+  .chip.watching{background:var(--c);color:var(--bg)}
+  .chip.paused{background:color-mix(in srgb,var(--c) 30%,transparent);color:var(--strong)}
+  /* 2. season-end poster badge (calendar + year) */
+  .sbadge{position:absolute;right:5px;bottom:5px;z-index:1;font-size:10px;font-weight:800;letter-spacing:.3px;padding:2px 5px;border-radius:4px;background:color-mix(in srgb,var(--bg) 80%,transparent);color:var(--strong);backdrop-filter:blur(2px);box-shadow:0 0 0 1px color-mix(in srgb,var(--c) 60%,transparent) inset}
+  .sbadge.dropped{color:var(--muted);box-shadow:0 0 0 1px var(--line) inset}
+  .ystrip .poster{position:relative}
+  .ystrip .sbadge{font-size:8px;padding:1px 3px;right:2px;bottom:2px}
+  @media (max-width:720px){ .ideas-toggle span{display:none} .shelf{padding:0 14px 10px} .shelf-h{padding:2px 14px 6px} .scard{min-width:220px} }
 </style>
 </head>
 <body>
@@ -354,6 +381,7 @@
     <button data-v="month" class="on">Month</button>
     <button data-v="year">Year</button>
   </div>
+  <label class="ideas-toggle" title="Demo: Now watching shelf · poster on the day a season ends · series in the year view"><input type="checkbox" id="ideasIn" checked> <span>Series</span> ideas</label>
   <button class="btn primary" id="logBtn">+ Log</button>
   <div class="me" title="Signed in as Hank">H</div>
 </header>
@@ -372,6 +400,7 @@
   <div class="stats" id="stats"></div>
 </div>
 
+<div id="shelf"></div>
 <main id="main"></main>
 
 <!-- Log modal -->
@@ -511,12 +540,22 @@ let shows=[];
   }
   add('together', byId[1002], 2, new Date(2026,11,14), null);   // still watching
   add('hank',     byId[1008], 4, new Date(2026,11,17), null);
+  add('lala',     byId[1003], 1, new Date(2026,11,10), null);
+  add('together', byId[1005], 2, new Date(2026,11,1), new Date(2026,11,6));   // paused
+  // demo statuses: open spans are watching; a few ended ones are paused / dropped
+  shows.forEach((s,i)=>{ s.status = !s.end ? 'watching' : i%9===4 ? 'dropped' : 'finished'; });
+  shows.at(-1).status='paused'; shows.at(-1).ratings={};
+  // two seasons ending on film-free days, so the end-of-season posters are easy to spot
+  add('together', byId[1006], 2, new Date(2026,11,8), new Date(2026,11,10)); shows.at(-1).status='finished';
+  add('together', byId[1001], 3, new Date(2026,11,15), new Date(2026,11,17)); shows.at(-1).status='dropped';
+  shows.filter(s=>s.status==='dropped').forEach(s=>{ /* keep ratings: dropped can be rated */ });
 })();
 
 /* ---------------- state ---------------- */
 // remember the last selected person-view and calendar view (real app: a cookie, so SSR can read it)
 const saved = JSON.parse(localStorage.getItem('mc-view')||'{}');
-let view = saved.view || 'month', cursor=new Date(TODAY), filter = saved.filter || ME;   // filter: hank | lala | together
+const qs = new URLSearchParams(location.search);   // ?v=week&f=together opens a specific view
+let view = qs.get('v') || saved.view || 'month', cursor=qs.get('d') ? parse(qs.get('d')) : new Date(TODAY), filter = qs.get('f') || saved.filter || ME;   // filter: hank | lala | together
 const $ = s=>document.querySelector(s);
 const MONTHS=["January","February","March","April","May","June","July","August","September","October","November","December"];
 const DOW=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
@@ -578,12 +617,44 @@ function personStars(l){
 }
 function stars(r){ if(!r) return '<span style="color:var(--dim)">—</span>'; return '★'.repeat(Math.floor(r)) + (r%1?'½':'')}
 
+/* ---------------- DEMO: series ideas ---------------- */
+let IDEAS = true;
+// seasons that ended on a day (finished or dropped): they get a poster like a film
+const endedOn = ds => IDEAS ? VS().filter(s=>s.end===ds && (s.status==='finished'||s.status==='dropped')) : [];
+const endBadge = s => `<span class="sbadge ${s.status}" style="--c:var(--who-${s.who})">S${s.season} ${s.status==='dropped'?'✕':'✓'}</span>`;
+function endPosterHTML(s, extra=''){
+  const sr=byId[s.series];
+  return posterHTML(sr,'',`data-show="${s.id}" title="${sr.t} S${s.season} · ${s.status} ${fmt(parse(s.end))}" ${extra}`, s.who).replace(/<\/div>$/, endBadge(s)+'</div>');
+}
+function renderShelf(){
+  const el=$('#shelf');
+  const now = IDEAS ? VS().filter(s=>s.status==='watching'||s.status==='paused') : [];
+  if(!now.length || view==='year'){ el.innerHTML=''; return; }
+  now.sort((a,b)=> (a.status==='paused') - (b.status==='paused') || b.start.localeCompare(a.start));
+  el.innerHTML = `<div class="shelf-h">Now watching</div><div class="shelf">${now.map(s=>{
+    const sr=byId[s.series], days=dayDiff(parse(s.start), s.status==='paused'?parse(s.end):TODAY)+1;
+    return `<div class="scard" data-show="${s.id}" style="--c:var(--who-${s.who})">${posterHTML(sr,'','',s.who)}
+      <div class="si"><div class="st">${sr.t}<small>S${s.season}</small></div>
+      <div class="ss">${s.status==='paused' ? `paused ${fmt(parse(s.end))} · ${days} days in` : `day ${days} · since ${fmt(parse(s.start))}`} · ${sr.eps} eps</div>
+      <span class="chip ${s.status}">${s.status}</span>
+      <div class="sa">${s.status==='paused'
+        ? `<button data-demo="Resumed ${sr.t}">Resume today</button>`
+        : `<button data-demo="Paused ${sr.t}">Pause</button><button data-demo="Finished ${sr.t} — rate it">Finish</button>`}</div></div></div>`;
+  }).join('')}</div>`;
+}
+$('#shelf').addEventListener('click',e=>{
+  const b=e.target.closest('[data-demo]'); if(b){ e.stopPropagation(); toast(b.dataset.demo+' (demo)'); return; }
+  const c=e.target.closest('[data-show]'); if(c) openShow(+c.dataset.show);
+});
+$('#ideasIn').onchange=e=>{ IDEAS=e.target.checked; render(); };
+
 /* ---------------- render ---------------- */
 function render(){
   localStorage.setItem('mc-view', JSON.stringify({view, filter}));
   document.querySelectorAll('#viewSeg button').forEach(b=>b.classList.toggle('on',b.dataset.v===view));
   document.querySelectorAll('#whoFilter button').forEach(b=>b.classList.toggle('on',b.dataset.f===filter));
   ({week:renderWeek, month:renderMonth, year:renderYear})[view]();
+  renderShelf();
 }
 
 function setStats(list, sl=[]){
@@ -611,17 +682,17 @@ function renderMonth(){
     // fixed tracks: day number | 8px | one bar slot | 8px | posters. Extra bars stack over the poster top,
     // so posters start at the same height in every week
     const rows = `var(--r-num) 0px var(--r-bar) 0px 1fr`;
-    const hasFilms = [...Array(7)].some((_,i)=>{ const d=new Date(ws); d.setDate(ws.getDate()+i); return logsOn(iso(d)).length; });
+    const hasFilms = [...Array(7)].some((_,i)=>{ const d=new Date(ws); d.setDate(ws.getDate()+i); return logsOn(iso(d)).length || endedOn(iso(d)).length; });
     html += `<div class="wk ${hasFilms?'':'empty'}" style="grid-template-rows:${rows}">`;
     for(let i=0;i<7;i++){
       const d=new Date(ws); d.setDate(ws.getDate()+i);
-      const ds=iso(d), F=logsOn(ds), shown=F.slice(0,1);
+      const ds=iso(d), F=logsOn(ds), E=endedOn(ds), shown=F.slice(0,1), total=F.length+E.length;
       const hidden = VS().filter(s=>lane[s.id]>=MAX && parse(s.start)<=d && sEnd(s)>=d).length;
       const stack = stackOn(lane, d, MAX);
       html += `<div class="day ${d.getMonth()!==m?'out':''} ${ds===iso(TODAY)?'today':''}" data-date="${ds}" style="grid-column:${i+1}">
         <div class="num"><span>${d.getDate()}</span>${hidden?`<span class="sx" data-day="${ds}" title="more series">+${hidden}</span>`:''}<button class="add" data-add="${ds}" title="Log on this day">+</button></div>
-        <div class="posters" style="--stack:${stack}">${shown.map(l=>posterHTML(byId[l.movie], '', `data-log="${l.id}" title="${byId[l.movie].t} (${byId[l.movie].y}) · ${WHO_LABEL[l.who]}"`, l.who)).join('')}
-        ${F.length>1?`<div class="more" data-day="${ds}" title="${F.length} films this day">+${F.length-1}</div>`:''}</div>
+        <div class="posters" style="--stack:${stack}">${shown.length ? shown.map(l=>posterHTML(byId[l.movie], '', `data-log="${l.id}" title="${byId[l.movie].t} (${byId[l.movie].y}) · ${WHO_LABEL[l.who]}"`, l.who)).join('') : E.slice(0,1).map(s=>endPosterHTML(s)).join('')}
+        ${total>1?`<div class="more" data-day="${ds}" title="${total} titles this day">+${total-1}</div>`:''}</div>
       </div>`;
     }
     html += barsHTML(ws, lane, MAX, false) + '</div>';
@@ -661,7 +732,9 @@ function renderWeek(){
       <div class="whead"><span class="w">${DOW[i]}</span><span class="d">${d.getDate()}</span></div>
       <div class="wfilms" style="--stack:${stackOn(lane, d, MAX)}">
       ${F.map(l=>{const m=byId[l.movie];return `<div class="wcard" data-log="${l.id}">${posterHTML(m, '', '', l.who)}
-        <div class="meta"><div class="t">${m.t} <small>${m.y}</small></div>${personStars(l)}</div></div>`}).join('')}</div>
+        <div class="meta"><div class="t">${m.t} <small>${m.y}</small></div>${personStars(l)}</div></div>`}).join('')}
+      ${endedOn(ds).map(s=>{const sr=byId[s.series];return `<div class="wcard" data-show="${s.id}">${endPosterHTML(s)}
+        <div class="meta"><div class="t">${sr.t} <small>S${s.season} · ${s.status}</small></div>${s.status==='finished'||Object.keys(s.ratings).length?personStars(s):''}</div></div>`}).join('')}</div>
     </div>`;
   }
   html += barsHTML(s, lane, MAX, true) + '</div>';
@@ -686,10 +759,11 @@ function renderYear(){
       cells+=`<div class="yd ${n?'l'+Math.min(n,3):''} ${ds===iso(TODAY)?'t':''}" title="${ds}: ${n} film${n===1?'':'s'}"></div>`;
     }
     const top=[...ml].sort((a,b)=>viewRating(b)-viewRating(a)).slice(0,8);
+    const ended = IDEAS ? VS().filter(s=>s.end && s.end.startsWith(prefix) && (s.status==='finished'||s.status==='dropped')).slice(0,4) : [];
     html+=`<div class="ym ${y===TODAY.getFullYear()&&m===TODAY.getMonth()?'cur':''}" data-month="${m}">
       <h3>${MONTHS[m]}<span>${ml.length} film${ml.length===1?'':'s'}${ns?` · ${ns} series`:''}</span></h3>
       <div class="ygrid">${cells}</div>
-      <div class="ystrip">${top.map(l=>posterHTML(byId[l.movie])).join('')}</div>
+      <div class="ystrip">${top.map(l=>posterHTML(byId[l.movie])).join('')}${ended.map(s=>endPosterHTML(s)).join('')}</div>
     </div>`;
   }
   html+='</div><div class="legend">Less <div class="yd"></div><div class="yd l1"></div><div class="yd l2"></div><div class="yd l3"></div> More</div>';
