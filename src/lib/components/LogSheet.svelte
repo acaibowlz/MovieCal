@@ -6,9 +6,9 @@
 	import { iso, STATUS_LABEL, type CalEntry, type Status, type Who } from '#lib/calendar.ts';
 	import { viewersOf, whoColor, whoLabel, type Person, type SearchResult } from '#lib/people.ts';
 
-	/** What the dropdown and the form work with: a TMDB title. */
+	/** The chosen title. */
 	type Pick = {
-		tmdbId: number | null;
+		tmdbId: number;
 		kind: 'movie' | 'tv';
 		title: string;
 		yearLabel: string;
@@ -47,19 +47,8 @@
 		date0: date,
 		stopAs0: stopAs
 	}));
-	// a title not on TMDB is typed in by hand ("manual" mode)
-	const initManual = !!init && init.tmdbId === null;
-	let manual = $state(initManual);
-	let mKind = $state<'movie' | 'tv'>(init?.kind ?? 'movie');
-	let mTitle = $state(initManual ? init.title : '');
-	let mYear = $state(initManual ? init.yearLabel : '');
-	let mPoster = $state(initManual ? (init.posterPath ?? '') : '');
-	let mSeasons = $state<number>(initManual ? (init.seasons ?? 1) : 1);
-	let mRuntime = $state<number | null>(initManual ? init.runtime : null);
-	let mCredit = $state(initManual ? (init.credit ?? '') : '');
-
 	let selected = $state<Pick | null>(
-		init && !initManual
+		init
 			? {
 					tmdbId: init.tmdbId,
 					kind: init.kind,
@@ -88,15 +77,8 @@
 	let error = $state('');
 	let saving = $state(false);
 
-	const tv = $derived(manual ? mKind === 'tv' : selected?.kind === 'tv');
-	const seasonCount = $derived(manual ? Math.max(1, mSeasons || 1) : (selected?.seasons ?? 1));
-
-	function goManual() {
-		manual = true;
-		// start from what was typed in the search box, minus a trailing "(year)"
-		if (!mTitle) mTitle = query.replace(/\s*\([^)]*\)\s*$/, '').trim();
-		error = '';
-	}
+	const tv = $derived(selected?.kind === 'tv');
+	const seasonCount = $derived(selected?.seasons ?? 1);
 	const keys = $derived(viewersOf({ who }, people));
 	// series: rated when finished or dropped
 	const rateable = $derived(!tv || status === 'finished' || status === 'dropped');
@@ -120,15 +102,11 @@
 	}
 
 	async function save() {
-		if (manual && !mTitle.trim()) {
-			error = 'Enter a title';
+		if (!selected) {
+			error = 'Pick a title from the list';
 			return;
 		}
-		if (!manual && !selected) {
-			error = 'Pick a title from the list, or add it manually';
-			return;
-		}
-		const name = manual ? mTitle.trim() : selected!.title;
+		const name = selected.title;
 		if (tv && !live && !finished) {
 			error = status === 'finished' ? 'Pick the day you finished' : 'Pick the day you stopped';
 			return;
@@ -140,20 +118,8 @@
 		saving = true;
 		error = '';
 		const body = {
-			...(manual
-				? {
-						kind: mKind,
-						titleId: initManual ? init.titleId : null,
-						manual: {
-							title: mTitle,
-							year: mYear,
-							posterUrl: mPoster,
-							seasons: mKind === 'tv' ? mSeasons : null,
-							runtime: mKind === 'movie' ? mRuntime : null,
-							credit: mCredit
-						}
-					}
-				: { tmdbId: selected!.tmdbId, kind: selected!.kind }),
+			tmdbId: selected.tmdbId,
+			kind: selected.kind,
 			season: tv ? season : null,
 			start: tv ? started : day,
 			end: tv ? (live ? null : finished) : day,
@@ -182,12 +148,7 @@
 
 <Sheet title="{entry ? 'Edit' : 'Log'} {tv ? 'a series' : 'a film'}" {onclose}>
 	<div class="sel-poster">
-		{#if manual}
-			<Poster title={mTitle || 'Untitled'} year={mYear} path={mPoster.trim() || null} />
-			<div style="margin-top:8px;font-size:12px;color:var(--muted)">
-				Added by hand{mPoster.trim() ? '' : ' · paste a poster link to show it here'}
-			</div>
-		{:else if selected}
+		{#if selected}
 			<Poster title={selected.title} year={selected.yearLabel} path={selected.posterPath} />
 			<div style="margin-top:8px;font-size:12px;color:var(--muted)">
 				{#if tv}{selected.credit ?? ''}<br />{selected.seasons} season{selected.seasons > 1
@@ -200,85 +161,19 @@
 		{/if}
 	</div>
 	<div class="flex1">
-		{#if manual}
-			<!-- the type of a saved hand-entered title stays fixed -->
-			{#if !initManual}
-				<div class="field">
-					<span class="label">Type</span>
-					<div class="whoSeg">
-						<button
-							type="button"
-							class={{ on: mKind === 'movie' }}
-							onclick={() => (mKind = 'movie')}
-						>
-							Film
-						</button>
-						<button type="button" class={{ on: mKind === 'tv' }} onclick={() => (mKind = 'tv')}>
-							Series
-						</button>
-					</div>
-				</div>
-			{/if}
-			<div class="field">
-				<label for="mtitle">Title</label>
-				<input id="mtitle" type="text" maxlength="200" bind:value={mTitle} />
-			</div>
-			<div class="row">
-				<div class="field">
-					<label for="myear">Year</label>
-					<input id="myear" type="text" placeholder="2024" maxlength="9" bind:value={mYear} />
-				</div>
-				{#if mKind === 'tv'}
-					<div class="field">
-						<label for="mseasons">Seasons</label>
-						<input id="mseasons" type="number" min="1" max="100" bind:value={mSeasons} />
-					</div>
-				{:else}
-					<div class="field">
-						<label for="mruntime">Runtime (min)</label>
-						<input id="mruntime" type="number" min="1" max="1000" bind:value={mRuntime} />
-					</div>
-				{/if}
-				<div class="field">
-					<label for="mcredit">{mKind === 'tv' ? 'Network' : 'Director'}</label>
-					<input id="mcredit" type="text" maxlength="100" bind:value={mCredit} />
-				</div>
-			</div>
-			<div class="field">
-				<label for="mposter">Poster link</label>
-				<input
-					id="mposter"
-					type="text"
-					inputmode="url"
-					placeholder="https://… (right-click a poster → Copy image address)"
-					bind:value={mPoster}
-				/>
-				{#if !initManual}
-					<button type="button" class="linkish" onclick={() => (manual = false)}>
-						← Search TMDB instead
-					</button>
-				{/if}
-			</div>
-		{:else}
-			<div class="field ac">
-				<label for="q">Title</label>
-				<TitleSearch
-					id="q"
-					placeholder="Search films and series…"
-					autofocus={!entry}
-					bind:value={query}
-					onpick={pick}
-					ontype={() => (selected = null)}
-					onenter={() => void save()}
-					onerror={(m: string) => (error = m)}
-				/>
-				{#if !entry}
-					<button type="button" class="linkish" onclick={goManual}>
-						Can't find it? Add it manually
-					</button>
-				{/if}
-			</div>
-		{/if}
+		<div class="field ac">
+			<label for="q">Title</label>
+			<TitleSearch
+				id="q"
+				placeholder="Search films and series…"
+				autofocus={!entry}
+				bind:value={query}
+				onpick={pick}
+				ontype={() => (selected = null)}
+				onenter={() => void save()}
+				onerror={(m: string) => (error = m)}
+			/>
+		</div>
 
 		<div class="field">
 			<span class="label">Who watched</span>

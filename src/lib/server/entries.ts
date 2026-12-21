@@ -75,7 +75,7 @@ export async function entriesInRange(from: string, to: string, who: string): Pro
 		const own = r.title.kind === 'tv' ? (stretches.get(stretchKey(r)) ?? []) : [];
 		return {
 			id: r.id,
-			tmdbId: r.title.tmdbId,
+			tmdbId: r.title.tmdbId!, // every logged title is from TMDB
 			titleId: r.titleId,
 			kind: r.title.kind,
 			title: r.title.title,
@@ -105,26 +105,9 @@ export async function entriesInRange(from: string, to: string, who: string): Pro
 export const whoOf = (viewers: Pick<User, 'key'>[]) =>
 	viewers.length > 1 ? 'together' : (viewers[0]?.key ?? '');
 
-/** A title typed in by hand when TMDB doesn't have it. */
-export type ManualTitle = {
-	title: string;
-	year?: string;
-	/** full https:// link to a poster image */
-	posterUrl?: string | null;
-	/** tv: how many seasons */
-	seasons?: number | null;
-	/** movie: runtime in minutes */
-	runtime?: number | null;
-	/** movie: director; tv: network */
-	credit?: string | null;
-};
-
 export type SaveInput = {
 	id?: number;
-	/** a TMDB title; or leave it out and give `manual` (new / edited hand-entered title) or `titleId` */
-	tmdbId?: number | null;
-	titleId?: number | null;
-	manual?: ManualTitle | null;
+	tmdbId: number;
 	kind: 'movie' | 'tv';
 	season?: number | null;
 	start: string;
@@ -148,8 +131,8 @@ export async function saveEntry(input: SaveInput, by: User): Promise<number> {
 	if (!viewers.length || (input.who === 'together' && viewers.length < 2))
 		throw new InputError('Unknown person');
 
-	const source = await resolveTitle(input);
-	const info = source.info;
+	if (!Number.isInteger(input.tmdbId)) throw new InputError('Missing title');
+	const info = await fullDetails(input.kind, input.tmdbId);
 	let season: number | null = null;
 	let end: string | null = input.start;
 	let status: Status = 'finished';
@@ -176,7 +159,7 @@ export async function saveEntry(input: SaveInput, by: User): Promise<number> {
 	const note = (key: string) => input.notes?.[key]?.trim().slice(0, 2000) || null;
 
 	return db.transaction(async (tx) => {
-		const title = await saveTitle(tx, source);
+		const title = await upsertTitle(tx, info);
 
 		const values = { titleId: title.id, season, startedOn: input.start, finishedOn: end, status };
 		let id = input.id;
@@ -209,113 +192,6 @@ export async function saveEntry(input: SaveInput, by: User): Promise<number> {
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 /** Stores (or refreshes) a TMDB title locally and returns its row id. */
-type TitleSource =
-	| { from: 'tmdb'; info: TitleDetails }
-	| { from: 'manual'; info: Omit<TitleDetails, 'tmdbId'>; titleId: number | null }
-	| { from: 'existing'; info: Pick<TitleDetails, 'seasonEpisodes'>; titleId: number };
-
-const MAX_SEASONS = 100;
-
-/** Where the entry's title comes from: TMDB, a hand-entered title, or one already saved. */
-async function resolveTitle(input: SaveInput): Promise<TitleSource> {
-	if (Number.isInteger(input.tmdbId))
-		return { from: 'tmdb', info: await fullDetails(input.kind, input.tmdbId!) };
-
-	const existing = Number.isInteger(input.titleId)
-		? await db.query.titles.findFirst({ where: eq(titles.id, input.titleId!) })
-		: undefined;
-	if (input.titleId != null && !existing) throw new InputError('Title not found');
-	if (existing && existing.kind !== input.kind) throw new InputError('Title type mismatch');
-
-	if (!input.manual) {
-		// e.g. pause / resume of a saved title: reuse it unchanged
-		if (!existing) throw new InputError('Missing title');
-		return { from: 'existing', info: existing, titleId: existing.id };
-	}
-	if (existing && existing.tmdbId !== null) throw new InputError('TMDB titles cannot be edited');
-
-	const m = input.manual;
-	const name = String(m.title ?? '').trim();
-	if (!name || name.length > 200) throw new InputError('Enter a title');
-	const year = String(m.year ?? '')
-		.trim()
-		.replace(/\s*-\s*/g, '–'); // accept 2019-2023 for 2019–2023
-	if (year && !/^\d{4}(–(\d{4})?)?$/.test(year))
-		throw new InputError('Year looks like 2024 or 2019–2023');
-	const posterUrl = String(m.posterUrl ?? '').trim();
-	if (posterUrl) {
-		let ok = false;
-		try {
-			ok = posterUrl.length <= 2000 && ['https:', 'http:'].includes(new URL(posterUrl).protocol);
-		} catch {
-			/* not a URL */
-		}
-		if (!ok) throw new InputError('Poster link must be a web address (https://…)');
-	}
-	const credit =
-		String(m.credit ?? '')
-			.trim()
-			.slice(0, 100) || null;
-	let seasonEpisodes: number[] | null = null;
-	let runtime: number | null = null;
-	if (input.kind === 'tv') {
-		const n = Number(m.seasons ?? 1);
-		if (!Number.isInteger(n) || n < 1 || n > MAX_SEASONS)
-			throw new InputError('Invalid number of seasons');
-		seasonEpisodes = Array<number>(n).fill(0); // episode counts unknown
-	} else if (m.runtime != null && String(m.runtime) !== '') {
-		runtime = Number(m.runtime);
-		if (!Number.isInteger(runtime) || runtime < 1 || runtime > 1000)
-			throw new InputError('Invalid runtime');
-	}
-	return {
-		from: 'manual',
-		titleId: existing?.id ?? null,
-		info: {
-			kind: input.kind,
-			title: name,
-			yearLabel: year,
-			firstYear: year ? Number(year.slice(0, 4)) : null,
-			posterPath: posterUrl || null,
-			runtime,
-			credit,
-			seasonEpisodes
-		}
-	};
-}
-
-async function saveTitle(tx: Tx, source: TitleSource): Promise<{ id: number }> {
-	if (source.from === 'tmdb') return upsertTitle(tx, source.info);
-	if (source.from === 'existing') return { id: source.titleId };
-	const info = { ...source.info, tmdbId: null };
-	// editing a hand-entered title, or logging one again with the same name + year: reuse it
-	const id =
-		source.titleId ??
-		(
-			await tx
-				.select({ id: titles.id })
-				.from(titles)
-				.where(
-					and(
-						isNull(titles.tmdbId),
-						eq(titles.kind, info.kind),
-						sql`lower(${titles.title}) = lower(${info.title})`,
-						eq(titles.yearLabel, info.yearLabel)
-					)
-				)
-				.limit(1)
-		)[0]?.id;
-	if (id) {
-		await tx
-			.update(titles)
-			.set({ ...info, updatedAt: sql`now()` })
-			.where(eq(titles.id, id));
-		return { id };
-	}
-	const [row] = await tx.insert(titles).values(info).returning({ id: titles.id });
-	return row;
-}
-
 export async function upsertTitle(tx: Tx, info: TitleDetails): Promise<{ id: number }> {
 	const [title] = await tx
 		.insert(titles)

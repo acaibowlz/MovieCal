@@ -18,9 +18,9 @@ export function whoLabel(who: Who, people: Person[]) {
 export const viewersOf = (e: Pick<CalEntry, 'who'>, people: Person[]) =>
 	e.who === 'together' ? people.map((p) => p.key) : [e.who];
 
-/** TMDB stores a path ("/abc.jpg"); a hand-entered title stores the full link. */
+/** Full link for a TMDB poster path ("/abc.jpg"). */
 export const posterUrl = (path: string | null, size: 'w154' | 'w342' | 'w500' = 'w342') =>
-	!path ? null : /^https?:\/\//.test(path) ? path : `https://image.tmdb.org/t/p/${size}${path}`;
+	path && `https://image.tmdb.org/t/p/${size}${path}`;
 
 /** One film in someone's top 10. */
 export type RankItem = {

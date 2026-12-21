@@ -48,7 +48,7 @@ export const titles = pgTable(
 	'titles',
 	{
 		id: serial('id').primaryKey(),
-		/** NULL for a title entered by hand (not on TMDB) */
+		/** always set for titles saved now; nullable because titles could once be entered by hand */
 		tmdbId: integer('tmdb_id'),
 		kind: titleKind('kind').notNull(),
 		title: text('title').notNull(),

@@ -29,7 +29,7 @@
 		`linear-gradient(${150 + (h % 4) * 15}deg,color-mix(in srgb,var(--accent) ${3 + (h % 4) * 2}%,color-mix(in srgb,var(--strong) ${(h % 3) * 4}%,var(--panel2))),var(--panel))`
 	);
 	const url = $derived(posterUrl(path, size));
-	// a pasted link can be broken or refuse hotlinking: fall back to the placeholder
+	// the image can fail to load: fall back to the placeholder
 	let failed = $derived.by(() => {
 		void url; // reset when the link changes
 		return false;
