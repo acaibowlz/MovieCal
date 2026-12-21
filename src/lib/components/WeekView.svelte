@@ -1,6 +1,7 @@
 <script lang="ts">
 	import Bars from './Bars.svelte';
 	import Poster from './Poster.svelte';
+	import SeasonBadge from './SeasonBadge.svelte';
 	import Stars from './Stars.svelte';
 	import {
 		addDays,
@@ -8,6 +9,7 @@
 		iso,
 		overlaps,
 		packLanes,
+		seasonsEndedOn,
 		stackOn,
 		startOfWeek,
 		type CalEntry
@@ -39,7 +41,8 @@
 				d,
 				ds,
 				i,
-				films: films.filter((f) => f.start === ds),
+				// films first, then seasons that ended this day
+				items: [...films.filter((f) => f.start === ds), ...seasonsEndedOn(series, ds)],
 				stack: stackOn(series, lane, d, MAX, today)
 			};
 		})
@@ -78,7 +81,7 @@
 				<span class="d">{day.d.getDate()}</span>
 			</div>
 			<div class="wfilms" style:--stack={day.stack}>
-				{#each day.films as f (f.id)}
+				{#each day.items as f (f.id)}
 					<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 					<div class="wcard" onclick={() => onopen(f)}>
 						<Poster
@@ -86,9 +89,13 @@
 							year={f.yearLabel}
 							path={f.posterPath}
 							dot={whoColor(f.who, people)}
-						/>
+						>
+							{#if f.kind === 'tv'}<SeasonBadge entry={f} />{/if}
+						</Poster>
 						<div class="meta">
-							<div class="t">{f.title} <small>{f.yearLabel}</small></div>
+							<div class="t">
+								{f.title} <small>{f.kind === 'tv' ? `S${f.season}` : f.yearLabel}</small>
+							</div>
 							<Stars entry={f} {people} />
 						</div>
 					</div>
@@ -113,7 +120,7 @@
 		<div class={['aday', { t: day.ds === iso(today) }]}>
 			<div class="adate"><b>{day.d.getDate()}</b><span>{DOW[day.i]}</span></div>
 			<div class="aitems">
-				{#each day.films as f (f.id)}
+				{#each day.items as f (f.id)}
 					<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 					<div class="aitem" onclick={() => onopen(f)}>
 						<Poster
@@ -122,9 +129,13 @@
 							path={f.posterPath}
 							size="w154"
 							dot={whoColor(f.who, people)}
-						/>
+						>
+							{#if f.kind === 'tv'}<SeasonBadge entry={f} />{/if}
+						</Poster>
 						<div style="min-width:0">
-							<div class="t">{f.title} <small>{f.yearLabel}</small></div>
+							<div class="t">
+								{f.title} <small>{f.kind === 'tv' ? `S${f.season}` : f.yearLabel}</small>
+							</div>
 							<Stars entry={f} {people} />
 						</div>
 					</div>

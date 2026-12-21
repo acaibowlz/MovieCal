@@ -1,6 +1,7 @@
 <script lang="ts">
 	import Bars from './Bars.svelte';
 	import Poster from './Poster.svelte';
+	import SeasonBadge from './SeasonBadge.svelte';
 	import {
 		addDays,
 		DOW,
@@ -8,6 +9,7 @@
 		iso,
 		packLanes,
 		overlaps,
+		seasonsEndedOn,
 		stackOn,
 		viewRange,
 		type CalEntry
@@ -42,12 +44,13 @@
 				return {
 					d,
 					ds,
-					films: films.filter((f) => f.start === ds),
+					// films first, then seasons that ended this day
+					items: [...films.filter((f) => f.start === ds), ...seasonsEndedOn(weekSeries, ds)],
 					stack: stackOn(weekSeries, lane, d, MAX, today),
 					hidden: hiddenOn(weekSeries, lane, d, MAX, today)
 				};
 			});
-			rows.push({ ws, lane, weekSeries, days, hasFilms: days.some((x) => x.films.length) });
+			rows.push({ ws, lane, weekSeries, days, hasPosters: days.some((x) => x.items.length) });
 		}
 		return rows;
 	});
@@ -65,7 +68,7 @@
 <div class="month">
 	{#each weeks as w (w.ws.getTime())}
 		<div
-			class={['wk', { empty: !w.hasFilms }]}
+			class={['wk', { empty: !w.hasPosters }]}
 			style:grid-template-rows={rowsTemplate(w.weekSeries.length > 0)}
 		>
 			{#each w.days as day, i (day.ds)}
@@ -108,24 +111,26 @@
 						{/if}
 					</div>
 					<div class="posters" style:--stack={day.stack}>
-						{#if day.films[0]}
-							{const f = $derived(day.films[0])}
+						{#if day.items[0]}
+							{const f = $derived(day.items[0])}
 							<Poster
 								title={f.title}
 								year={f.yearLabel}
 								path={f.posterPath}
 								dot={whoColor(f.who, people)}
 								onclick={() => onopen(f)}
-							/>
+							>
+								{#if f.kind === 'tv'}<SeasonBadge entry={f} />{/if}
+							</Poster>
 						{/if}
-						{#if day.films.length > 1}
+						{#if day.items.length > 1}
 							<button
 								type="button"
 								class="more"
-								title="{day.films.length} films this day"
+								title="{day.items.length} titles this day"
 								onclick={() => onday(day.ds)}
 							>
-								+{day.films.length - 1}
+								+{day.items.length - 1}
 							</button>
 						{/if}
 					</div>

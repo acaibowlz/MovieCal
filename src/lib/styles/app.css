@@ -1070,7 +1070,7 @@ main {
 @media (max-width: 720px) {
 	:root {
 		--r-num: 16px;
-		--r-bar: 6px;
+		--r-bar: 15px;
 		--bars-out: 4px;
 		--bars-in: 2px;
 		--bar-step: calc(var(--r-bar) + var(--bars-in));
@@ -1186,23 +1186,25 @@ main {
 		font-size: 9px;
 		padding: 0 4px;
 	}
+	/* month bars: slim, but tall enough for the title; no room for season or status chip */
 	.wk .bar {
-		font-size: 0;
-		padding: 0;
+		font-size: 9.5px;
+		line-height: 1.4;
+		padding: 0 3px;
 		margin-left: 1px;
 		margin-right: 1px;
-		border-left: 0;
+		border-left-width: 2px;
 		border-radius: 3px;
 		box-shadow: none;
-		background: color-mix(in srgb, var(--c) 75%, var(--panel2));
+		background: color-mix(in srgb, var(--c) 30%, var(--panel2));
 	}
-	/* phone month bars are thin lines: no chip, dropped is a grey line */
+	.wk .bar .bs,
 	.wk .bar .btag,
 	.wk .bar .bicon {
 		display: none;
 	}
 	.wk .bar.dropped {
-		background: color-mix(in srgb, var(--muted) 45%, var(--panel2));
+		background: color-mix(in srgb, var(--muted) 18%, var(--panel2));
 	}
 	.wk .bar.cl,
 	.wk .bar.cr {
@@ -2001,4 +2003,38 @@ a.btn {
 /* details for a search row are on their way */
 .ac-wait {
 	opacity: 0.6;
+}
+
+/* season badge on the poster of a finished / dropped season */
+.sbadge {
+	position: absolute;
+	right: 5px;
+	bottom: 5px;
+	z-index: 1;
+	font-size: 11px;
+	line-height: 1.2;
+	font-weight: 800;
+	white-space: nowrap;
+	padding: 2px 5px;
+	border-radius: 4px;
+	background: color-mix(in srgb, var(--bg) 85%, transparent);
+	color: var(--strong);
+}
+.sbadge.dropped {
+	color: var(--muted);
+}
+.ystrip .sbadge,
+.aitem .sbadge {
+	font-size: 9px;
+	padding: 1px 3px;
+	right: 2px;
+	bottom: 2px;
+}
+@media (max-width: 720px) {
+	.day .sbadge {
+		font-size: 9px;
+		padding: 1px 3px;
+		right: 2px;
+		bottom: 2px;
+	}
 }
