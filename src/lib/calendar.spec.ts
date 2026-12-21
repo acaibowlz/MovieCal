@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
 	barSegments,
 	isValidDate,
+	daysSpent,
 	entryTitle,
 	seasonCount,
 	seasonsFinishedOn,
@@ -119,6 +120,12 @@ describe('helpers', () => {
 		expect(label('2026-06-26', '2026-06-30', 'finished')).toBe('Jun 26 – Jun 30, 2026 · 5 days');
 		expect(label('2025-12-30', '2026-01-02', 'paused')).toBe('Dec 30, 2025 – Jan 2, 2026 · paused');
 		expect(label('2026-12-14', null, 'watching')).toBe('since Dec 14, 2026 · watching');
+	});
+	it('counts the days spent on a season', () => {
+		const today = '2026-12-21';
+		expect(daysSpent({ start: '2023-06-30', end: '2023-07-10' }, today)).toBe('11 days');
+		expect(daysSpent({ start: '2023-06-30', end: '2023-06-30' }, today)).toBe('1 day');
+		expect(daysSpent({ start: '2026-12-14', end: null }, today)).toBe('8 days');
 	});
 	it('labels stretches by status', () => {
 		expect(spanLabel({ start: '2026-03-01', end: '2026-03-10', status: 'paused' })).toBe(

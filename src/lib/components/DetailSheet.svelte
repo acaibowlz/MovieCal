@@ -2,7 +2,7 @@
 	import Sheet from './Sheet.svelte';
 	import Poster from './Poster.svelte';
 	import {
-		dayTitle,
+		daysSpent,
 		entryTitle,
 		spanLabel,
 		stars,
@@ -14,6 +14,8 @@
 	type Props = {
 		entry: CalEntry;
 		people: Person[];
+		/** YYYY-MM-DD */
+		today: string;
 		onclose: () => void;
 		onedit: () => void;
 		onfinish: () => void;
@@ -26,6 +28,7 @@
 	let {
 		entry: e,
 		people,
+		today,
 		onclose,
 		onedit,
 		onfinish,
@@ -61,11 +64,9 @@
 			{#if tv}<dt>Season</dt>
 				<dd>Season {e.season}</dd>
 				<dt>Status</dt>
-				<dd>{STATUS_LABEL[e.status]}</dd>{/if}
-			<dt>Watched</dt>
-			<dd>
-				{tv ? spanLabel(e) : dayTitle(e.start)}
-			</dd>
+				<dd>{STATUS_LABEL[e.status]}</dd>
+				<dt>Spent</dt>
+				<dd>{daysSpent(e, today)}</dd>{/if}
 			<dt>Who</dt>
 			<dd>
 				<span class="pdot" style:background={whoColor(e.who, people)}></span>{e.who === 'together'

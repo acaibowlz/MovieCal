@@ -227,6 +227,7 @@
 	<DetailSheet
 		entry={e}
 		people={data.people}
+		today={data.today}
 		onclose={close}
 		onedit={() => openLog(e.start, e)}
 		onfinish={() => openLog(e.start, e, { status: 'finished', on: data.today })}

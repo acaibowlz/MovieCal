@@ -218,6 +218,7 @@
 	<DetailSheet
 		entry={e}
 		people={data.people}
+		today={data.today}
 		onclose={close}
 		onedit={() => (sheet = { kind: 'log', entry: e })}
 		onfinish={() =>

@@ -191,6 +191,11 @@ export function hiddenOn(
 }
 
 export const fmtShort = (d: Date) => d.toLocaleDateString('en', { month: 'short', day: 'numeric' });
+/** "11 days", first and last day included; a season still running counts up to today */
+export function daysSpent(e: Pick<CalEntry, 'start' | 'end'>, today: string) {
+	const n = dayDiff(parse(e.start), parse(e.end ?? today)) + 1;
+	return `${n} day${n === 1 ? '' : 's'}`;
+}
 /** "Jun 26 – Jun 30, 2026"; both years when the span crosses New Year */
 function rangeWithYear(st: Date, en: Date) {
 	const startYear = st.getFullYear() === en.getFullYear() ? '' : `, ${st.getFullYear()}`;
@@ -203,7 +208,7 @@ export function spanLabel(e: Pick<CalEntry, 'start' | 'end' | 'status'>, withYea
 	const range = withYear ? rangeWithYear(st, en) : `${fmtShort(st)} – ${fmtShort(en)}`;
 	if (e.status === 'paused') return `${range} · paused`;
 	if (e.status === 'dropped') return `${range} · dropped`;
-	return `${range} · ${dayDiff(st, en) + 1} days`;
+	return `${range} · ${daysSpent(e, e.end)}`;
 }
 
 /** A day in full: "December 20, 2026" */
