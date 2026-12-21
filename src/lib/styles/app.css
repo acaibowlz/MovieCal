@@ -1355,18 +1355,16 @@ main {
 		gap: 4px;
 	}
 
-	/* modals become bottom sheets */
+	/* modals: centred, almost full width; long ones scroll inside */
 	.scrim {
-		align-items: flex-end;
-		padding-top: 0;
+		align-items: center;
+		padding: 12px;
 	}
 	.modal {
 		width: 100%;
 		max-width: 100%;
-		border-radius: 14px 14px 0 0;
-		max-height: 92vh;
+		max-height: 100%;
 		overflow: auto;
-		border-bottom: 0;
 	}
 	.modal .body {
 		flex-direction: column;
