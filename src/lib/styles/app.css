@@ -1328,11 +1328,8 @@ main {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 		gap: 8px;
 	}
-	/* posters sit at the bottom of each month card, level across the row */
 	.ym {
 		padding: 8px;
-		display: flex;
-		flex-direction: column;
 	}
 	.ym h3 {
 		font-size: 12px;
@@ -1343,13 +1340,15 @@ main {
 		font-size: 10px;
 	}
 	.ybody {
-		flex: 1;
 		flex-direction: column;
 		gap: 8px;
 	}
+	/* always room for 6 weeks, so the first posters are level across the row */
+	.ygrid {
+		grid-template-rows: repeat(6, 11px);
+	}
 	.ystrip {
-		flex: none; /* don't stretch: the auto margin pushes it down instead */
-		margin-top: auto;
+		flex: none;
 		width: 100%;
 		grid-template-columns: repeat(3, 1fr);
 		gap: 4px;
@@ -2104,7 +2103,6 @@ a.btn {
 	display: none;
 }
 .view.exporting .ystrip {
-	margin-top: 0;
 	grid-template-columns: repeat(6, minmax(0, 1fr));
 }
 @media (max-width: 720px) {
