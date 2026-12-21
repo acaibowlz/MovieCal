@@ -191,28 +191,36 @@ export function hiddenOn(
 }
 
 export const fmtShort = (d: Date) => d.toLocaleDateString('en', { month: 'short', day: 'numeric' });
-/** withYear: "Jun 26 – Jun 30, 2026"; both years when the span crosses New Year */
+/** "Jun 26 – Jun 30, 2026"; both years when the span crosses New Year */
+function rangeWithYear(st: Date, en: Date) {
+	const startYear = st.getFullYear() === en.getFullYear() ? '' : `, ${st.getFullYear()}`;
+	return `${fmtShort(st)}${startYear} – ${fmtShort(en)}, ${en.getFullYear()}`;
+}
 export function spanLabel(e: Pick<CalEntry, 'start' | 'end' | 'status'>, withYear = false) {
 	const st = parse(e.start);
-	const year = (d: Date) => (withYear ? `, ${d.getFullYear()}` : '');
-	if (!e.end) return `since ${fmtShort(st)}${year(st)} · watching`;
+	if (!e.end) return `since ${fmtShort(st)}${withYear ? `, ${st.getFullYear()}` : ''} · watching`;
 	const en = parse(e.end);
-	const startYear = st.getFullYear() === en.getFullYear() ? '' : year(st);
-	const range = `${fmtShort(st)}${startYear} – ${fmtShort(en)}${year(en)}`;
+	const range = withYear ? rangeWithYear(st, en) : `${fmtShort(st)} – ${fmtShort(en)}`;
 	if (e.status === 'paused') return `${range} · paused`;
 	if (e.status === 'dropped') return `${range} · dropped`;
 	return `${range} · ${dayDiff(st, en) + 1} days`;
 }
 
-/** Popup title for a day: "Sunday, December 20" */
+/** Popup title for a day: "Sunday, December 20, 2026" */
 export const dayTitle = (ds: string) =>
-	parse(ds).toLocaleDateString('en', { weekday: 'long', month: 'long', day: 'numeric' });
+	parse(ds).toLocaleDateString('en', {
+		weekday: 'long',
+		month: 'long',
+		day: 'numeric',
+		year: 'numeric'
+	});
 
-/** Popup title for an entry: its day, or for a season "Dec 14 – Dec 18" / "Since Dec 14" */
+/** Popup title for an entry: its day, or for a season "Dec 14 – Dec 18, 2026" / "Since Dec 14, 2026" */
 export function entryTitle(e: Pick<CalEntry, 'start' | 'end'>) {
-	if (!e.end) return `Since ${fmtShort(parse(e.start))}`;
+	const st = parse(e.start);
+	if (!e.end) return `Since ${fmtShort(st)}, ${st.getFullYear()}`;
 	if (e.end === e.start) return dayTitle(e.start);
-	return `${fmtShort(parse(e.start))} – ${fmtShort(parse(e.end))}`;
+	return rangeWithYear(st, parse(e.end));
 }
 
 /** Different seasons among these bars: one paused and resumed has several bars but counts once. */
