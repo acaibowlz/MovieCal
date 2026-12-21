@@ -67,14 +67,14 @@
 				<dd>{STATUS_LABEL[e.status]}</dd>
 				<dt>Spent</dt>
 				<dd>{daysSpent(e, today)}</dd>{/if}
-			<dt>Who</dt>
-			<dd>
-				<span class="pdot" style:background={whoColor(e.who, people)}></span>{e.who === 'together'
-					? people.map((p) => p.name).join(' & ')
-					: whoLabel(e.who, people)}
-			</dd>
+			{#if people.length > 1}<dt>Who</dt>
+				<dd>
+					<span class="pdot" style:background={whoColor(e.who, people)}></span>{e.who === 'together'
+						? people.map((p) => p.name).join(' & ')
+						: whoLabel(e.who, people)}
+				</dd>{/if}
 			{#if !tv || e.status === 'finished' || e.status === 'dropped'}
-				{#each keys as k (k)}<dt>{whoLabel(k, people)}</dt>
+				{#each keys as k (k)}<dt>{people.length > 1 ? whoLabel(k, people) : 'Rating'}</dt>
 					<dd class="stars" style="font-size:16px">{stars(e.ratings[k]) || '—'}</dd>{/each}
 			{/if}
 			<dt>Times logged</dt>

@@ -15,7 +15,7 @@
 		type Status,
 		type Who
 	} from '#lib/calendar.ts';
-	import { whoColor, whoLabel } from '#lib/people.ts';
+	import { whoColor, whoDot, whoLabel, whoSuffix } from '#lib/people.ts';
 	import { deleteEntry, pauseEntry, resumeEntry } from '#lib/entryActions.ts';
 	import type { PageProps } from './$types';
 
@@ -96,7 +96,7 @@
 	async function saved(r: { who: Who; title: string }, edited: boolean) {
 		close();
 		await refreshAll();
-		say(`${edited ? 'Updated' : 'Logged'} ${r.title} (${whoLabel(r.who, data.people)})`);
+		say(`${edited ? 'Updated' : 'Logged'} ${r.title}${whoSuffix(r.who, data.people)}`);
 	}
 </script>
 
@@ -124,16 +124,16 @@
 	</button>
 	<h1>{data.year}</h1>
 	<div class="spacer"></div>
-	<div class="seg sm">
-		{#each [...data.people.map((p) => p.key), 'together'] as k (k)}
-			<button type="button" class={{ on: data.who === k }} onclick={() => nav({ who: k })}>
-				<span class="pdot" style:background={whoColor(k, data.people)}></span>{whoLabel(
-					k,
-					data.people
-				)}
-			</button>
-		{/each}
-	</div>
+	{#if data.people.length > 1}<div class="seg sm">
+			{#each [...data.people.map((p) => p.key), 'together'] as k (k)}
+				<button type="button" class={{ on: data.who === k }} onclick={() => nav({ who: k })}>
+					<span class="pdot" style:background={whoColor(k, data.people)}></span>{whoLabel(
+						k,
+						data.people
+					)}
+				</button>
+			{/each}
+		</div>{/if}
 	<div class="seg sm">
 		{#each KINDS as [k, label] (k)}
 			<button type="button" class={{ on: data.kind === k }} onclick={() => nav({ kind: k })}>
@@ -168,7 +168,7 @@
 									year={e.yearLabel}
 									path={e.posterPath}
 									size="w154"
-									dot={whoColor(e.who, data.people)}
+									dot={whoDot(e.who, data.people)}
 								/>
 							</span>
 							<span class="dinfo">
@@ -206,7 +206,7 @@
 	{const s = $derived(sheet)}
 	<LogSheet
 		people={data.people}
-		who="together"
+		who={data.people.length > 1 ? 'together' : data.me.key}
 		date={s.entry?.start ?? data.today}
 		entry={s.entry}
 		stopAs={s.stopAs}

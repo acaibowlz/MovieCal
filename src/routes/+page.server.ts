@@ -1,4 +1,5 @@
-import { entriesInRange, people } from '#lib/server/entries.ts';
+import { people, whoOptions } from '#lib/server/access.ts';
+import { entriesInRange } from '#lib/server/entries.ts';
 import { iso, isValidDate, parse, viewRange, type View } from '#lib/calendar.ts';
 import type { PageServerLoad } from './$types';
 
@@ -13,8 +14,7 @@ export const load: PageServerLoad = async ({ url, cookies, locals }) => {
 		/* ignore a malformed cookie */
 	}
 
-	const everyone = people();
-	const whoOptions = [...everyone.map((p) => p.key), 'together'];
+	const user = locals.user!;
 	const pick = <T extends string>(
 		options: readonly T[],
 		...candidates: (string | null | undefined)[]
@@ -22,7 +22,7 @@ export const load: PageServerLoad = async ({ url, cookies, locals }) => {
 
 	// URL wins; otherwise the last view used on this browser; otherwise month view of the signed-in person.
 	const view = pick(VIEWS, url.searchParams.get('view'), saved.view) ?? 'month';
-	const who = pick(whoOptions, url.searchParams.get('who'), saved.who) ?? locals.user!.key;
+	const who = pick(whoOptions(user), url.searchParams.get('who'), saved.who) ?? user.key;
 	const today = iso(new Date());
 	const dateParam = url.searchParams.get('date');
 	const date = isValidDate(dateParam) ? dateParam : today;
@@ -42,8 +42,8 @@ export const load: PageServerLoad = async ({ url, cookies, locals }) => {
 		today,
 		/** drawn in a hidden frame for the image export: no buttons, see exportImage.ts */
 		exporting: url.searchParams.has('export'),
-		people: everyone,
-		me: { key: locals.user!.key, name: locals.user!.name },
-		entries: await entriesInRange(iso(from), iso(to), who)
+		people: people(user),
+		me: { key: user.key, name: user.name },
+		entries: await entriesInRange(iso(from), iso(to), who, user)
 	};
 };

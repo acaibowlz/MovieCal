@@ -21,7 +21,7 @@
 				></i>
 			</span>MovieCal
 		</div>
-		<p>Your shared film &amp; series diary.</p>
+		<p>Your film &amp; series diary.</p>
 		<a class="btn primary login-btn" href={resolve('/login/google')} data-sveltekit-reload>
 			Sign in with Google
 		</a>

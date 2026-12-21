@@ -175,16 +175,16 @@
 			/>
 		</div>
 
-		<div class="field">
-			<span class="label">Who watched</span>
-			<div class="whoSeg">
-				{#each [...people.map((p) => p.key), 'together'] as k (k)}
-					<button type="button" class={{ on: who === k }} onclick={() => (who = k)}>
-						<span class="pdot" style:background={whoColor(k, people)}></span>{whoLabel(k, people)}
-					</button>
-				{/each}
-			</div>
-		</div>
+		{#if people.length > 1}<div class="field">
+				<span class="label">Who watched</span>
+				<div class="whoSeg">
+					{#each [...people.map((p) => p.key), 'together'] as k (k)}
+						<button type="button" class={{ on: who === k }} onclick={() => (who = k)}>
+							<span class="pdot" style:background={whoColor(k, people)}></span>{whoLabel(k, people)}
+						</button>
+					{/each}
+				</div>
+			</div>{/if}
 
 		{#if !tv}
 			<div class="row">

@@ -13,7 +13,7 @@
 		startOfWeek,
 		type CalEntry
 	} from '#lib/calendar.ts';
-	import { whoColor, type Person } from '#lib/people.ts';
+	import { whoDot, type Person } from '#lib/people.ts';
 
 	type Props = {
 		cursor: Date;
@@ -87,7 +87,7 @@
 							title={f.title}
 							year={f.yearLabel}
 							path={f.posterPath}
-							dot={whoColor(f.who, people)}
+							dot={whoDot(f.who, people)}
 						>
 							{#if f.kind === 'tv'}<span class="sbadge">S{f.season}</span>{/if}
 						</Poster>
@@ -127,7 +127,7 @@
 							year={f.yearLabel}
 							path={f.posterPath}
 							size="w154"
-							dot={whoColor(f.who, people)}
+							dot={whoDot(f.who, people)}
 						>
 							{#if f.kind === 'tv'}<span class="sbadge">S{f.season}</span>{/if}
 						</Poster>

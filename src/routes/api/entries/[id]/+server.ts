@@ -13,7 +13,9 @@ export const PUT: RequestHandler = async ({ request, params, locals }) => {
 	}
 };
 
-export const DELETE: RequestHandler = async ({ params }) => {
-	await deleteEntry(Number(params.id));
+export const DELETE: RequestHandler = async ({ params, locals }) => {
+	const id = Number(params.id);
+	if (!Number.isInteger(id) || !(await deleteEntry(id, locals.user!)))
+		return json({ error: 'Entry not found' }, { status: 404 });
 	return new Response(null, { status: 204 });
 };

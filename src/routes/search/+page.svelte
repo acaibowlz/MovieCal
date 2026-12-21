@@ -90,9 +90,9 @@
 					<div class="t">{t.title} <small>{t.yearLabel}</small></div>
 					{#each t.entries as e (e.id)}
 						<div class="added">
-							<span class="by" style:--c={whoColor(e.who, data.people)}>
-								{whoLabel(e.who, data.people)}
-							</span>
+							{#if data.people.length > 1}<span class="by" style:--c={whoColor(e.who, data.people)}>
+									{whoLabel(e.who, data.people)}
+								</span>{/if}
 							{when(t, e)}
 							{#if Object.values(e.ratings).some(Boolean)}
 								<Stars entry={e} people={data.people} />

@@ -23,8 +23,8 @@
 	--star: #9db59a; /* rating stars */
 	--star-off: #444444; /* empty stars */
 	/* people */
-	--who-1: #e0b85c; /* first person in ALLOWED_USERS (Hank) */
-	--who-2: #d98a98; /* second person (Lala) */
+	--who-1: #e0b85c; /* first person in OWNER_USERS */
+	--who-2: #d98a98; /* second person */
 	--who-together: #7db5ab; /* Together */
 	/* logo dots = people colors: mustard -> rose -> teal */
 	--dot1: var(--who-1);

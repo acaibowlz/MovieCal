@@ -24,7 +24,7 @@
 		type View,
 		type Who
 	} from '#lib/calendar.ts';
-	import { whoColor, whoLabel } from '#lib/people.ts';
+	import { whoColor, whoLabel, whoSuffix } from '#lib/people.ts';
 	import { download, drawExport, exportView } from '#lib/exportImage.ts';
 	import { deleteEntry, pauseEntry, resumeEntry } from '#lib/entryActions.ts';
 	import type { PageProps } from './$types';
@@ -105,7 +105,7 @@
 		// jump to where the entry landed; a person's view already shows their Together entries
 		const visibleHere = r.who === data.who || (r.who === 'together' && data.who !== 'together');
 		await nav({ who: visibleHere ? data.who : r.who, date: r.date });
-		say(`${edited ? 'Updated' : 'Logged'} ${r.title} (${whoLabel(r.who, data.people)})`);
+		say(`${edited ? 'Updated' : 'Logged'} ${r.title}${whoSuffix(r.who, data.people)}`);
 	}
 
 	// ---- series stretches (pause / resume) and delete
@@ -204,7 +204,7 @@
 			<button class="btn" type="button" onclick={() => nav({ date: data.today })}>Today</button>
 		{/if}
 		<h1>{viewTitle(data.view, cursor)}</h1>
-		{#if !data.exporting}
+		{#if !data.exporting && data.people.length > 1}
 			<div class="seg sm" id="whoFilter">
 				{#each [...data.people.map((p) => p.key), 'together'] as k (k)}
 					<button type="button" class={{ on: data.who === k }} onclick={() => nav({ who: k })}>
@@ -282,7 +282,7 @@
 	{const s = $derived(sheet)}
 	<LogSheet
 		people={data.people}
-		who="together"
+		who={data.people.length > 1 ? 'together' : data.me.key}
 		date={s.date}
 		entry={s.entry}
 		stopAs={s.stopAs}

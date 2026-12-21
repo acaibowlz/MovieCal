@@ -1,10 +1,10 @@
 import { and, asc, count, eq, inArray, max } from 'drizzle-orm';
+import { circleKeys, circleOf, isAllowed } from './access';
 import { db } from './db';
-import { entries, entryViewers, rankings, users } from './db/schema';
+import { entries, entryViewers, rankings, users, type User } from './db/schema';
 import { details } from './tmdb';
 import { InputError, upsertTitle } from './entries';
 import { upsertUser } from './auth';
-import { ALLOWED_USERS } from '$app/env/private';
 import type { RankItem } from '#lib/people.ts';
 
 export const MAX_RANK = 10;
@@ -34,7 +34,7 @@ export async function shareTokenOf(userId: number): Promise<string | null> {
 export async function sharedRanking(token: string) {
 	if (!/^[\w-]{8,64}$/.test(token)) return null;
 	const user = await db.query.users.findFirst({ where: eq(users.shareToken, token) });
-	if (!user) return null;
+	if (!user || !isAllowed(user)) return null;
 	const rows = await db.query.rankings.findMany({
 		where: eq(rankings.userId, user.id),
 		with: { title: true },
@@ -66,12 +66,14 @@ export async function sharedRanking(token: string) {
 	};
 }
 
-/** Both people's top 10, keyed by person key, in rank order. */
-export async function allRankings(): Promise<Record<string, RankItem[]>> {
-	const rows = await db.query.rankings.findMany({
+/** The top 10 of everyone this person may see, keyed by person key, in rank order. */
+export async function allRankings(viewer: User): Promise<Record<string, RankItem[]>> {
+	const keys = circleKeys(viewer);
+	const all = await db.query.rankings.findMany({
 		with: { title: true, user: true },
 		orderBy: [asc(rankings.position)]
 	});
+	const rows = all.filter((r) => keys.includes(r.user.key));
 	// when each person last logged each ranked film
 	const titleIds = [...new Set(rows.map((r) => r.titleId))];
 	const seen = titleIds.length
@@ -89,7 +91,7 @@ export async function allRankings(): Promise<Record<string, RankItem[]>> {
 		: [];
 	const seenBy = new Map(seen.map((s) => [`${s.userId}:${s.titleId}`, s]));
 
-	const out: Record<string, RankItem[]> = Object.fromEntries(ALLOWED_USERS.map((u) => [u.key, []]));
+	const out: Record<string, RankItem[]> = Object.fromEntries(keys.map((k) => [k, []]));
 	for (const r of rows) {
 		const s = seenBy.get(`${r.userId}:${r.titleId}`);
 		out[r.user.key]?.push({
@@ -107,14 +109,14 @@ export async function allRankings(): Promise<Record<string, RankItem[]>> {
 }
 
 /** Replaces one person's list with the given TMDB film ids, in order. */
-export async function saveRanking(userKey: string, tmdbIds: unknown): Promise<void> {
+export async function saveRanking(by: User, tmdbIds: unknown): Promise<void> {
 	if (!Array.isArray(tmdbIds) || tmdbIds.length > MAX_RANK)
 		throw new InputError(`A ranking holds up to ${MAX_RANK} films`);
 	if (!tmdbIds.every((id) => Number.isInteger(id))) throw new InputError('Invalid film');
 	const ids = tmdbIds as number[];
 	if (new Set(ids).size !== ids.length) throw new InputError('A film can only appear once');
 
-	const person = ALLOWED_USERS.find((u) => u.key === userKey);
+	const person = circleOf(by).find((u) => u.key === by.key);
 	if (!person) throw new InputError('Unknown person');
 
 	// fetch details before the transaction so slow TMDB calls don't hold it open

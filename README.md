@@ -53,7 +53,9 @@ Seasons appear as bars spanning the days you watched them, alongside your film p
 
 ### Private by design
 
-- Sign in with Google. Only the two email addresses you choose can get in.
+- Sign in with Google. Only the email addresses you choose can get in.
+- Invite guests if you like: each gets a private diary of their own. They can't see yours,
+  and you can't see theirs.
 - No public profiles, no feed, no followers. The only thing ever public is a Top 10
   link you choose to share.
 - Works well on a phone, with a layout made for it.

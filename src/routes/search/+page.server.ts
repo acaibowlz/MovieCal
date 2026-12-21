@@ -1,7 +1,7 @@
-import { people } from '#lib/server/entries.ts';
+import { people } from '#lib/server/access.ts';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = ({ locals }) => ({
-	people: people(),
+	people: people(locals.user!),
 	me: { key: locals.user!.key, name: locals.user!.name }
 });

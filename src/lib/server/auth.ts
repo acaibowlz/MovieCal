@@ -1,7 +1,8 @@
 import { Google } from 'arctic';
 import { eq } from 'drizzle-orm';
 import type { Cookies } from '@sveltejs/kit';
-import { ALLOWED_USERS, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET } from '$app/env/private';
+import { GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET } from '$app/env/private';
+import { allowedByEmail, isAllowed } from './access';
 import { db } from './db';
 import { sessions, users, type User } from './db/schema';
 
@@ -24,13 +25,13 @@ async function hash(token: string): Promise<string> {
 
 /** The allowed person for this Google email, or null. Creates/updates their users row. */
 export async function userForEmail(email: string): Promise<User | null> {
-	const allowed = ALLOWED_USERS.find((u) => u.email === email.toLowerCase());
+	const allowed = allowedByEmail(email);
 	if (!allowed) return null;
 	return upsertUser(allowed);
 }
 
 /**
- * A person is identified by their name in ALLOWED_USERS (the key), so changing someone's
+ * A person is identified by their name in OWNER_USERS / GUEST_USERS (the key), so changing someone's
  * email there just moves their account and entries to the new address.
  */
 export async function upsertUser(u: { key: string; name: string; email: string }): Promise<User> {
@@ -59,7 +60,8 @@ export async function validateSession(cookies: Cookies): Promise<User | null> {
 		.from(sessions)
 		.innerJoin(users, eq(sessions.userId, users.id))
 		.where(eq(sessions.id, id));
-	if (!row || row.expiresAt.getTime() < Date.now()) {
+	// taken off the list (or given another email): signed out right away
+	if (!row || row.expiresAt.getTime() < Date.now() || !isAllowed(row.user)) {
 		if (row) await db.delete(sessions).where(eq(sessions.id, id));
 		cookies.delete(SESSION_COOKIE, { path: '/' });
 		return null;

@@ -3,7 +3,7 @@
 	import Poster from './Poster.svelte';
 	import Stars from './Stars.svelte';
 	import { dayTitle, spanLabel, type CalEntry } from '#lib/calendar.ts';
-	import { whoColor, type Person } from '#lib/people.ts';
+	import { whoDot, type Person } from '#lib/people.ts';
 
 	type Props = {
 		date: string;
@@ -22,7 +22,7 @@
 		{#each series as s (s.id)}
 			<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 			<div class="it" onclick={() => onopen(s)}>
-				<Poster title={s.title} path={s.posterPath} size="w154" dot={whoColor(s.who, people)} />
+				<Poster title={s.title} path={s.posterPath} size="w154" dot={whoDot(s.who, people)} />
 				<div>
 					<div style="font-weight:700;color:var(--strong)">
 						{s.title} <span style="color:var(--muted);font-weight:400">S{s.season}</span><span
@@ -38,7 +38,7 @@
 		{#each films as f (f.id)}
 			<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 			<div class="it" onclick={() => onopen(f)}>
-				<Poster title={f.title} path={f.posterPath} size="w154" dot={whoColor(f.who, people)} />
+				<Poster title={f.title} path={f.posterPath} size="w154" dot={whoDot(f.who, people)} />
 				<div>
 					<div style="font-weight:700;color:var(--strong)">
 						{f.title} <span style="color:var(--muted);font-weight:400">({f.yearLabel})</span>

@@ -3,7 +3,7 @@ import { InputError } from '#lib/server/entries.ts';
 import { addToWatchlist } from '#lib/server/watchlist.ts';
 import type { RequestHandler } from './$types';
 
-/** Puts a TMDB title on the shared watchlist: { kind, tmdbId }. */
+/** Puts a TMDB title on the person's watchlist: { kind, tmdbId }. */
 export const POST: RequestHandler = async ({ request, locals }) => {
 	try {
 		const body = (await request.json()) as { kind?: unknown; tmdbId?: unknown };

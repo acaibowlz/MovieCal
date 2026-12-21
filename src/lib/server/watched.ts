@@ -1,15 +1,16 @@
 import { and, desc, exists, eq, ilike, inArray, or } from 'drizzle-orm';
+import { circleKeys, visibleTo } from './access';
 import { db } from './db';
-import { entries, titles } from './db/schema';
+import { entries, titles, type User } from './db/schema';
 import { whoOf } from './entries';
 import { search } from './tmdb';
 import type { WatchedTitle } from '#lib/people.ts';
 
 /**
- * Logged titles matching the query, by either person, last watched first. Matches the saved title,
+ * Logged titles matching the query, by anyone `viewer` may see, last watched first. Matches the saved title,
  * and also what TMDB finds, so a film saved in English turns up under its Chinese name too.
  */
-export async function searchWatched(query: string): Promise<WatchedTitle[]> {
+export async function searchWatched(query: string, viewer: User): Promise<WatchedTitle[]> {
 	const found = await search(query, 0, 20).catch((e: unknown) => {
 		console.error(e);
 		return null; // TMDB is down: the saved titles can still answer
@@ -23,7 +24,12 @@ export async function searchWatched(query: string): Promise<WatchedTitle[]> {
 				and(eq(titles.kind, 'movie'), inArray(titles.tmdbId, ids('movie'))),
 				and(eq(titles.kind, 'tv'), inArray(titles.tmdbId, ids('tv')))
 			),
-			exists(db.select({ id: entries.id }).from(entries).where(eq(entries.titleId, titles.id)))
+			exists(
+				db
+					.select({ id: entries.id })
+					.from(entries)
+					.where(and(eq(entries.titleId, titles.id), visibleTo(viewer)))
+			)
 		),
 		with: {
 			entries: {
@@ -35,6 +41,7 @@ export async function searchWatched(query: string): Promise<WatchedTitle[]> {
 	});
 	// without TMDB, finding nothing doesn't mean it wasn't watched
 	if (!found && !rows.length) throw new Error('Search is unavailable');
+	const keys = circleKeys(viewer);
 	return rows
 		.map((t) => ({
 			titleId: t.id,
@@ -42,15 +49,17 @@ export async function searchWatched(query: string): Promise<WatchedTitle[]> {
 			title: t.title,
 			yearLabel: t.yearLabel,
 			posterPath: t.posterPath,
-			entries: t.entries.map((e) => ({
-				id: e.id,
-				season: e.season,
-				start: e.startedOn,
-				end: e.finishedOn,
-				status: e.status,
-				who: whoOf(e.viewers.map((v) => v.user)),
-				ratings: Object.fromEntries(e.viewers.map((v) => [v.user.key, v.rating]))
-			}))
+			entries: t.entries
+				.filter((e) => e.viewers.some((v) => keys.includes(v.user.key)))
+				.map((e) => ({
+					id: e.id,
+					season: e.season,
+					start: e.startedOn,
+					end: e.finishedOn,
+					status: e.status,
+					who: whoOf(e.viewers.map((v) => v.user)),
+					ratings: Object.fromEntries(e.viewers.map((v) => [v.user.key, v.rating]))
+				}))
 		}))
 		.sort((a, b) => b.entries[0].start.localeCompare(a.entries[0].start));
 }

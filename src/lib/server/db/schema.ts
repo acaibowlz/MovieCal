@@ -15,7 +15,7 @@ import {
 } from 'drizzle-orm/pg-core';
 import { relations, sql } from 'drizzle-orm';
 
-/** The two people who use the app. Rows are created on first sign-in from ALLOWED_USERS. */
+/** Everyone who has signed in: the two owners and guests. Rows come from OWNER_USERS / GUEST_USERS. */
 export const users = pgTable('users', {
 	id: serial('id').primaryKey(),
 	/** short lowercase key used in URLs and CSS tokens, e.g. "hank" → var(--who-hank) */
@@ -140,20 +140,26 @@ export const rankings = pgTable(
 );
 
 /**
- * Titles the two want to watch, shared. A row stays after the title is logged but is no longer
+ * Titles to watch. The two owners share one list; each guest has their own. A row stays after the title is logged but is no longer
  * shown (see server/watchlist.ts).
  */
-export const watchlist = pgTable('watchlist', {
-	titleId: integer('title_id')
-		.primaryKey()
-		.references(() => titles.id),
-	/** tv only: the season they want to watch; NULL = any */
-	season: smallint('season'),
-	addedBy: integer('added_by')
-		.notNull()
-		.references(() => users.id),
-	addedAt: timestamp('added_at', { withTimezone: true }).notNull().defaultNow()
-});
+export const watchlist = pgTable(
+	'watchlist',
+	{
+		/** 'owners', or 'guest:<key>' (see server/access.ts) */
+		list: text('list').notNull().default('owners'),
+		titleId: integer('title_id')
+			.notNull()
+			.references(() => titles.id),
+		/** tv only: the season they want to watch; NULL = any */
+		season: smallint('season'),
+		addedBy: integer('added_by')
+			.notNull()
+			.references(() => users.id),
+		addedAt: timestamp('added_at', { withTimezone: true }).notNull().defaultNow()
+	},
+	(t) => [primaryKey({ columns: [t.list, t.titleId] })]
+);
 
 export const rankingsRelations = relations(rankings, ({ one }) => ({
 	title: one(titles, { fields: [rankings.titleId], references: [titles.id] }),

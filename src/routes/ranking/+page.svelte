@@ -129,13 +129,13 @@
 
 <div class="toolbar rank-bar">
 	<h1>Top 10</h1>
-	<div class="seg sm">
-		{#each data.people as p (p.key)}
-			<a class={{ on: data.who === p.key }} href={resolve(`/ranking?who=${p.key}`)}>
-				<span class="pdot" style:background={whoColor(p.key, data.people)}></span>{p.name}
-			</a>
-		{/each}
-	</div>
+	{#if data.people.length > 1}<div class="seg sm">
+			{#each data.people as p (p.key)}
+				<a class={{ on: data.who === p.key }} href={resolve(`/ranking?who=${p.key}`)}>
+					<span class="pdot" style:background={whoColor(p.key, data.people)}></span>{p.name}
+				</a>
+			{/each}
+		</div>{/if}
 	<div class="spacer"></div>
 	<span class="rank-status">
 		{#if shareMsg}{shareMsg}{:else if saving}Saving…{:else if saved}Saved{:else if mine && list.length > 1}Drag

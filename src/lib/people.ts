@@ -9,6 +9,14 @@ export function whoColor(who: Who, people: Person[]) {
 	return `var(--who-${i + 1})`;
 }
 
+/** The dot on a poster; none in a diary of one person. */
+export const whoDot = (who: Who, people: Person[]) =>
+	people.length > 1 ? whoColor(who, people) : undefined;
+
+/** " (Together)" after a title in messages; empty in a diary of one person. */
+export const whoSuffix = (who: Who, people: Person[]) =>
+	people.length > 1 ? ` (${whoLabel(who, people)})` : '';
+
 export function whoLabel(who: Who, people: Person[]) {
 	if (who === 'together') return 'Together';
 	return people.find((p) => p.key === who)?.name ?? who;
@@ -35,7 +43,7 @@ export type RankItem = {
 	timesSeen: number;
 };
 
-/** One title on the shared watchlist. */
+/** One title on the watchlist. */
 export type WatchItem = {
 	titleId: number;
 	tmdbId: number;

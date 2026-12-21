@@ -2,28 +2,31 @@ import { and, count, eq, gte, inArray, isNull, lte, or, sql } from 'drizzle-orm'
 import { db } from './db';
 import { entries, entryViewers, titles, type User } from './db/schema';
 import { fullDetails, type TitleDetails } from './tmdb';
+import { circleOf, visibleTo } from './access';
 import { upsertUser } from './auth';
 import { isValidDate, type CalEntry, type Status, type Stretch } from '#lib/calendar.ts';
-import { ALLOWED_USERS } from '$app/env/private';
+import type { AllowedUser } from '#lib/allowedUsers.ts';
 
-export type Person = { key: string; name: string };
-
-/** The two people, in ALLOWED_USERS order (that order sets their colors). */
-export function people(): Person[] {
-	return ALLOWED_USERS.map(({ key, name }) => ({ key, name }));
-}
-
-/** Make sure both allowed people have a users row, even if one hasn't signed in yet. */
-async function ensureUsers(): Promise<User[]> {
+/** Make sure these people have a users row, even if one hasn't signed in yet. */
+async function ensureUsers(allowed: AllowedUser[]): Promise<User[]> {
 	const rows: User[] = [];
-	for (const u of ALLOWED_USERS) rows.push(await upsertUser(u));
+	for (const u of allowed) rows.push(await upsertUser(u));
 	return rows;
 }
 
-/** Entries overlapping [from, to] (dates as YYYY-MM-DD) for a view: a person (incl. their Together entries) or 'together'. */
-export async function entriesInRange(from: string, to: string, who: string): Promise<CalEntry[]> {
+/**
+ * Entries overlapping [from, to] (dates as YYYY-MM-DD) that `viewer` may see, for a view: a person
+ * (incl. their Together entries) or 'together'.
+ */
+export async function entriesInRange(
+	from: string,
+	to: string,
+	who: string,
+	viewer: User
+): Promise<CalEntry[]> {
 	const rows = await db.query.entries.findMany({
 		where: and(
+			visibleTo(viewer),
 			lte(entries.startedOn, to),
 			or(gte(entries.finishedOn, from), isNull(entries.finishedOn))
 		),
@@ -41,7 +44,7 @@ export async function entriesInRange(from: string, to: string, who: string): Pro
 		? await db
 				.select({ titleId: entries.titleId, n: count() })
 				.from(entries)
-				.where(inArray(entries.titleId, titleIds))
+				.where(and(inArray(entries.titleId, titleIds), visibleTo(viewer)))
 				.groupBy(entries.titleId)
 		: [];
 	const timesLogged = new Map(counts.map((c) => [c.titleId, c.n]));
@@ -50,7 +53,7 @@ export async function entriesInRange(from: string, to: string, who: string): Pro
 	const tvTitleIds = [...new Set(mine.filter((r) => r.title.kind === 'tv').map((r) => r.titleId))];
 	const allTv = tvTitleIds.length
 		? await db.query.entries.findMany({
-				where: inArray(entries.titleId, tvTitleIds),
+				where: and(inArray(entries.titleId, tvTitleIds), visibleTo(viewer)),
 				with: { viewers: { with: { user: true } } },
 				orderBy: [entries.startedOn, entries.id]
 			})
@@ -121,12 +124,12 @@ export type SaveInput = {
 
 export class InputError extends Error {}
 
-/** Creates or updates an entry, caching the title from TMDB. Returns the entry id. */
+/** Creates or updates an entry of `by`'s circle, caching the title from TMDB. Returns the entry id. */
 export async function saveEntry(input: SaveInput, by: User): Promise<number> {
 	if (input.kind !== 'movie' && input.kind !== 'tv') throw new InputError('Unknown kind');
 	if (!isValidDate(input.start)) throw new InputError('Invalid start date');
 
-	const everyone = await ensureUsers();
+	const everyone = await ensureUsers(circleOf(by));
 	const viewers = input.who === 'together' ? everyone : everyone.filter((u) => u.key === input.who);
 	if (!viewers.length || (input.who === 'together' && viewers.length < 2))
 		throw new InputError('Unknown person');
@@ -167,7 +170,7 @@ export async function saveEntry(input: SaveInput, by: User): Promise<number> {
 			const updated = await tx
 				.update(entries)
 				.set({ ...values, updatedAt: sql`now()` })
-				.where(eq(entries.id, id))
+				.where(and(eq(entries.id, id), visibleTo(by)))
 				.returning({ id: entries.id });
 			if (!updated.length) throw new InputError('Entry not found');
 			await tx.delete(entryViewers).where(eq(entryViewers.entryId, id));
@@ -204,6 +207,11 @@ export async function upsertTitle(tx: Tx, info: TitleDetails): Promise<{ id: num
 	return title;
 }
 
-export async function deleteEntry(id: number) {
-	await db.delete(entries).where(eq(entries.id, id));
+/** Deletes an entry `by` may change; false if there is none with this id. */
+export async function deleteEntry(id: number, by: User): Promise<boolean> {
+	const gone = await db
+		.delete(entries)
+		.where(and(eq(entries.id, id), visibleTo(by)))
+		.returning({ id: entries.id });
+	return gone.length > 0;
 }

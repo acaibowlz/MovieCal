@@ -112,9 +112,12 @@
 						{/if}
 					</div>
 					<div class="added">
-						<span class="by" style:--c={whoColor(f.addedBy, data.people)}>
-							{whoLabel(f.addedBy, data.people)}
-						</span>
+						{#if data.people.length > 1}<span
+								class="by"
+								style:--c={whoColor(f.addedBy, data.people)}
+							>
+								{whoLabel(f.addedBy, data.people)}
+							</span>{/if}
 						Added {fmtAdded(f.addedAt)}
 					</div>
 				</div>
@@ -133,6 +136,6 @@
 		{/each}
 	</ol>
 	{#if !data.list.length}
-		<p class="rank-empty">Nothing here yet. Add something you two want to watch.</p>
+		<p class="rank-empty">Nothing here yet. Add something you want to watch.</p>
 	{/if}
 </main>
