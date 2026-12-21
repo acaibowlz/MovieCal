@@ -91,7 +91,7 @@
 				<div class="label">This season</div>
 				<ol>
 					{#each e.stretches as st (st.id)}
-						<li class={{ cur: st.id === e.id }}>{spanLabel(st)}</li>
+						<li class={{ cur: st.id === e.id }}>{spanLabel(st, true)}</li>
 					{/each}
 				</ol>
 			</div>

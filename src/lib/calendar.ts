@@ -191,11 +191,14 @@ export function hiddenOn(
 }
 
 export const fmtShort = (d: Date) => d.toLocaleDateString('en', { month: 'short', day: 'numeric' });
-export function spanLabel(e: Pick<CalEntry, 'start' | 'end' | 'status'>) {
+/** withYear: "Jun 26 – Jun 30, 2026"; both years when the span crosses New Year */
+export function spanLabel(e: Pick<CalEntry, 'start' | 'end' | 'status'>, withYear = false) {
 	const st = parse(e.start);
-	if (!e.end) return `since ${fmtShort(st)} · watching`;
+	const year = (d: Date) => (withYear ? `, ${d.getFullYear()}` : '');
+	if (!e.end) return `since ${fmtShort(st)}${year(st)} · watching`;
 	const en = parse(e.end);
-	const range = `${fmtShort(st)} – ${fmtShort(en)}`;
+	const startYear = st.getFullYear() === en.getFullYear() ? '' : year(st);
+	const range = `${fmtShort(st)}${startYear} – ${fmtShort(en)}${year(en)}`;
 	if (e.status === 'paused') return `${range} · paused`;
 	if (e.status === 'dropped') return `${range} · dropped`;
 	return `${range} · ${dayDiff(st, en) + 1} days`;
