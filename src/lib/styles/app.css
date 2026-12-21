@@ -2082,8 +2082,13 @@ a.btn {
 	grid-template-columns: repeat(6, minmax(0, 1fr));
 }
 @media (max-width: 720px) {
-	.view.exporting .ystrip {
+	/* three months a row, so the image isn't a long thin strip */
+	.view.exporting .year {
 		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 6px;
+	}
+	.view.exporting .ystrip {
+		grid-template-columns: repeat(5, minmax(0, 1fr));
 	}
 }
 .export-sheet .body img {

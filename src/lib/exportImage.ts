@@ -1,3 +1,5 @@
+import type { View } from '#lib/calendar.ts';
+
 /**
  * Export a calendar view as one PNG, in full: phone layout on a phone, desktop layout otherwise.
  *
@@ -6,6 +8,8 @@
  * sends the image back.
  */
 const DESKTOP_WIDTH = 1440;
+/** a phone's year needs room for three months a row, or it becomes a long thin strip */
+const PHONE_YEAR_WIDTH = 600;
 /** same breakpoint as the phone styles in app.css */
 const isPhone = () => matchMedia('(max-width:720px)').matches;
 const TIMEOUT = 60_000;
@@ -14,8 +18,9 @@ const MAX_PIXELS = 16_000_000;
 
 type Reply = { export: Blob | null };
 
-export function exportView(url: string): Promise<Blob> {
-	const width = isPhone() ? innerWidth : DESKTOP_WIDTH;
+export function exportView(url: string, view: View): Promise<Blob> {
+	const phoneWidth = view === 'year' ? PHONE_YEAR_WIDTH : innerWidth;
+	const width = isPhone() ? phoneWidth : DESKTOP_WIDTH;
 	return new Promise((resolve, reject) => {
 		const frame = document.createElement('iframe');
 		const finish = (settle: () => void) => {

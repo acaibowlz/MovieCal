@@ -144,7 +144,7 @@
 		clearTimeout(toastTimer);
 		try {
 			const q = new URLSearchParams({ view, date, who, export: '1' });
-			const blob = await exportView(resolve(`/?${q.toString()}`));
+			const blob = await exportView(resolve(`/?${q.toString()}`), view);
 			const file = new File([blob], `moviecal-${period}-${who}.png`, { type: 'image/png' });
 			const phone = matchMedia('(max-width:720px)').matches;
 			if (phone && navigator.canShare?.({ files: [file] })) {
@@ -233,7 +233,7 @@
 				onclick={exportImage}
 			>
 				<svg viewBox="0 0 16 16" aria-hidden="true">
-					<path d="M8 2v8M4.8 7 8 10.2 11.2 7M2.5 11v2.5h11V11" />
+					<path d="M8 10V1.8M5 4.6 8 1.6l3 3M5.2 7H3.5v7h9V7h-1.7" />
 				</svg>
 			</button>
 		{/if}
