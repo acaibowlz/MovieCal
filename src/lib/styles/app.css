@@ -266,14 +266,16 @@ main {
 }
 .day .posters {
 	grid-row: -2/-1;
-	align-self: start;
+	/* posters line up along the bottom of the week, however many bars are above */
+	align-self: end;
+	align-content: end;
 	display: grid;
 	grid-template-columns: 1fr;
 	gap: 6px;
 	/* extra series bars push the poster down instead of covering it */
 	padding-top: calc(var(--stack, 0) * var(--bar-step));
 	position: relative;
-	min-height: calc(var(--pw) * 1.5 + 2px);
+	min-height: calc(var(--pw) * 1.5);
 } /* room for one row of posters in every cell */
 .wk.empty {
 	min-height: 96px;
