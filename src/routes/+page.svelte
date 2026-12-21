@@ -128,7 +128,7 @@
 		act(() => resumeEntry(e, data.today), `Resumed ${e.title} S${e.season}`);
 	const remove = (e: CalEntry) => act(() => deleteEntry(e), 'Entry deleted');
 
-	// ---- export the whole view as an image, always in the desktop layout
+	// ---- export the whole view as an image, in the layout of this device
 	let root = $state<HTMLElement>();
 	let exporting = $state(false);
 	onMount(() => {

@@ -2073,6 +2073,19 @@ a.btn {
 .view.exporting main {
 	padding-bottom: 28px;
 }
+/* exported year: posters only, no day grids */
+.view.exporting .ygrid {
+	display: none;
+}
+.view.exporting .ystrip {
+	margin-top: 0;
+	grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+@media (max-width: 720px) {
+	.view.exporting .ystrip {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
+}
 .export-sheet .body img {
 	display: block;
 	width: 100%;

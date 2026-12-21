@@ -1,11 +1,13 @@
 /**
- * Export a calendar view as one PNG, always in the desktop layout.
+ * Export a calendar view as one PNG, in full: phone layout on a phone, desktop layout otherwise.
  *
- * exportView() opens the same page with ?export in a hidden 1440px-wide frame, so the desktop
- * styles apply on a phone too. The page in the frame draws itself (drawExport) and sends the
- * image back.
+ * exportView() opens the same page with ?export in a hidden frame of a fixed width, so the image
+ * doesn't depend on the size of the window. The page in the frame draws itself (drawExport) and
+ * sends the image back.
  */
-const WIDTH = 1440;
+const DESKTOP_WIDTH = 1440;
+/** same breakpoint as the phone styles in app.css */
+const isPhone = () => matchMedia('(max-width:720px)').matches;
 const TIMEOUT = 60_000;
 /** iOS refuses canvases above ~16.7 million pixels */
 const MAX_PIXELS = 16_000_000;
@@ -13,6 +15,7 @@ const MAX_PIXELS = 16_000_000;
 type Reply = { export: Blob | null };
 
 export function exportView(url: string): Promise<Blob> {
+	const width = isPhone() ? innerWidth : DESKTOP_WIDTH;
 	return new Promise((resolve, reject) => {
 		const frame = document.createElement('iframe');
 		const finish = (settle: () => void) => {
@@ -32,7 +35,7 @@ export function exportView(url: string): Promise<Blob> {
 		addEventListener('message', onMessage);
 		frame.setAttribute('aria-hidden', 'true');
 		frame.tabIndex = -1;
-		frame.style.cssText = `position:fixed;left:0;top:0;width:${WIDTH}px;height:900px;border:0;opacity:0;pointer-events:none;z-index:-1`;
+		frame.style.cssText = `position:fixed;left:0;top:0;width:${width}px;height:900px;border:0;opacity:0;pointer-events:none;z-index:-1`;
 		// signed out in the meantime: the frame lands on the login page and would never answer
 		frame.onload = () => {
 			if (!frame.contentWindow?.location.search.includes('export')) fail();
@@ -50,7 +53,8 @@ export async function drawExport(node: HTMLElement) {
 		await inlineImages(node);
 		const { width, height } = node.getBoundingClientRect();
 		blob = await domToBlob(node, {
-			scale: Math.min(2, Math.sqrt(MAX_PIXELS / (width * height))),
+			// a phone-wide image needs more pixels to stay sharp when zoomed
+			scale: Math.min(isPhone() ? 3 : 2, Math.sqrt(MAX_PIXELS / (width * height))),
 			filter: (n) => !(n instanceof Element) || getComputedStyle(n).display !== 'none'
 		});
 	} catch (e) {
