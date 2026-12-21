@@ -201,6 +201,17 @@ export function spanLabel(e: Pick<CalEntry, 'start' | 'end' | 'status'>) {
 	return `${range} · ${dayDiff(st, en) + 1} days`;
 }
 
+/** Popup title for a day: "Sunday, December 20" */
+export const dayTitle = (ds: string) =>
+	parse(ds).toLocaleDateString('en', { weekday: 'long', month: 'long', day: 'numeric' });
+
+/** Popup title for an entry: its day, or for a season "Dec 14 – Dec 18" / "Since Dec 14" */
+export function entryTitle(e: Pick<CalEntry, 'start' | 'end'>) {
+	if (!e.end) return `Since ${fmtShort(parse(e.start))}`;
+	if (e.end === e.start) return dayTitle(e.start);
+	return `${fmtShort(parse(e.start))} – ${fmtShort(parse(e.end))}`;
+}
+
 /** Seasons finished on a day: they get a poster there, like a film. */
 export const seasonsFinishedOn = (series: CalEntry[], ds: string) =>
 	series.filter((e) => e.end === ds && e.status === 'finished');

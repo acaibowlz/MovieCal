@@ -2,7 +2,7 @@
 	import Sheet from './Sheet.svelte';
 	import Poster from './Poster.svelte';
 	import Stars from './Stars.svelte';
-	import { parse, spanLabel, type CalEntry } from '#lib/calendar.ts';
+	import { dayTitle, spanLabel, type CalEntry } from '#lib/calendar.ts';
 	import { whoColor, type Person } from '#lib/people.ts';
 
 	type Props = {
@@ -17,10 +17,7 @@
 	let { date, films, series, people, onclose, onopen, onadd }: Props = $props();
 </script>
 
-<Sheet
-	title={parse(date).toLocaleDateString('en', { weekday: 'long', month: 'long', day: 'numeric' })}
-	{onclose}
->
+<Sheet title={dayTitle(date)} {onclose}>
 	<div class="daylist">
 		{#each series as s (s.id)}
 			<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->

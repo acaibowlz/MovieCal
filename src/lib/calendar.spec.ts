@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
 	barSegments,
 	isValidDate,
+	entryTitle,
 	seasonsFinishedOn,
 	spanLabel,
 	packLanes,
@@ -100,6 +101,11 @@ describe('helpers', () => {
 			at(5, 'finished', '2026-03-11')
 		];
 		expect(seasonsFinishedOn(list, '2026-03-10').map((e) => e.id)).toEqual([1]);
+	});
+	it('titles an entry popup by its dates', () => {
+		expect(entryTitle({ start: '2026-12-20', end: '2026-12-20' })).toBe('Sunday, December 20');
+		expect(entryTitle({ start: '2026-12-14', end: '2026-12-18' })).toBe('Dec 14 – Dec 18');
+		expect(entryTitle({ start: '2026-12-14', end: null })).toBe('Since Dec 14');
 	});
 	it('labels stretches by status', () => {
 		expect(spanLabel({ start: '2026-03-01', end: '2026-03-10', status: 'paused' })).toBe(

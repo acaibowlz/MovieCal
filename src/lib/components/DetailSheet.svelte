@@ -1,7 +1,14 @@
 <script lang="ts">
 	import Sheet from './Sheet.svelte';
 	import Poster from './Poster.svelte';
-	import { parse, spanLabel, stars, STATUS_LABEL, type CalEntry } from '#lib/calendar.ts';
+	import {
+		entryTitle,
+		parse,
+		spanLabel,
+		stars,
+		STATUS_LABEL,
+		type CalEntry
+	} from '#lib/calendar.ts';
 	import { viewersOf, whoColor, whoLabel, type Person } from '#lib/people.ts';
 
 	type Props = {
@@ -32,7 +39,7 @@
 	let confirming = $state(false);
 </script>
 
-<Sheet title={tv ? 'Series entry' : 'Diary entry'} class="detail" {onclose}>
+<Sheet title={entryTitle(e)} class="detail" {onclose}>
 	<div style="width:150px;flex:none;--pfs:16px">
 		<Poster title={e.title} year={e.yearLabel} path={e.posterPath} size="w500" />
 	</div>
@@ -76,8 +83,8 @@
 				{#each keys as k (k)}<dt>{whoLabel(k, people)}</dt>
 					<dd class="stars" style="font-size:16px">{stars(e.ratings[k]) || '—'}</dd>{/each}
 			{/if}
-			<dt>{tv ? 'Season watched' : 'Times logged'}</dt>
-			<dd>{e.timesLogged}{tv ? '×' : ''}</dd>
+			<dt>Times logged</dt>
+			<dd>{e.timesLogged}</dd>
 		</dl>
 		{#if tv && e.stretches.length > 1}
 			<div class="stretches">
