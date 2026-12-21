@@ -11,6 +11,7 @@
 	import {
 		iso,
 		overlaps,
+		seasonCount,
 		parse,
 		shiftCursor,
 		viewRange,
@@ -68,7 +69,7 @@
 			series:
 				data.view === 'year'
 					? s.filter((e) => e.status === 'finished' && e.end && parse(e.end) <= to).length
-					: s.length,
+					: seasonCount(s),
 			hours: Math.round(minutes / 60),
 			avg: rs.length ? (rs.reduce((a, r) => a + r, 0) / rs.length / 2).toFixed(1) : '–'
 		};

@@ -212,6 +212,10 @@ export function entryTitle(e: Pick<CalEntry, 'start' | 'end'>) {
 	return `${fmtShort(parse(e.start))} – ${fmtShort(parse(e.end))}`;
 }
 
+/** Different seasons among these bars: one paused and resumed has several bars but counts once. */
+export const seasonCount = (series: Pick<CalEntry, 'titleId' | 'season'>[]) =>
+	new Set(series.map((e) => `${e.titleId}:${e.season}`)).size;
+
 /** Seasons finished on a day: they get a poster there, like a film. */
 export const seasonsFinishedOn = (series: CalEntry[], ds: string) =>
 	series.filter((e) => e.end === ds && e.status === 'finished');
