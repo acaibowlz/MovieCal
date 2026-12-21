@@ -46,6 +46,11 @@ Seasons appear as bars spanning the days you watched them, alongside your film p
 - Every title shows who added it and when. For a series, pick the season you mean.
 - Log it, and it leaves the list by itself.
 
+### Did I watch this before?
+
+- **Search** answers from your diary as you type: every time either of you watched it, with
+  dates and ratings. Works in any language TMDB knows the title in.
+
 ### Private by design
 
 - Sign in with Google. Only the two email addresses you choose can get in.

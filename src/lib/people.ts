@@ -1,4 +1,4 @@
-import type { CalEntry, Who } from './calendar';
+import type { CalEntry, Status, Who } from './calendar';
 
 export type Person = { key: string; name: string };
 
@@ -54,6 +54,24 @@ export type WatchItem = {
 	addedBy: string;
 	/** ISO timestamp; shown as a date in the viewer's own time zone */
 	addedAt: string;
+};
+
+/** A logged title and every time it was watched, newest first. */
+export type WatchedTitle = {
+	titleId: number;
+	kind: 'movie' | 'tv';
+	title: string;
+	yearLabel: string;
+	posterPath: string | null;
+	entries: {
+		id: number;
+		season: number | null;
+		start: string;
+		end: string | null;
+		status: Status;
+		who: Who;
+		ratings: Record<string, number | null>;
+	}[];
 };
 
 /** A search result as the dropdown first shows it; details load per visible row. */

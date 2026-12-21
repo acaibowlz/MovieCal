@@ -102,7 +102,7 @@ export async function entriesInRange(from: string, to: string, who: string): Pro
 	});
 }
 
-const whoOf = (viewers: Pick<User, 'key'>[]) =>
+export const whoOf = (viewers: Pick<User, 'key'>[]) =>
 	viewers.length > 1 ? 'together' : (viewers[0]?.key ?? '');
 
 /** A title typed in by hand when TMDB doesn't have it. */

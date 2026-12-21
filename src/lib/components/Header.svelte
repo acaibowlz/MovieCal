@@ -60,6 +60,7 @@
 			<div class="menu-who">Signed in as <b>{me.name}</b></div>
 			<a class="menu-item" href={resolve('/')}>Calendar</a>
 			<a class="menu-item" href={resolve('/history')}>History</a>
+			<a class="menu-item" href={resolve('/search')}>Search</a>
 			<a class="menu-item" href={resolve('/watchlist')}>Watchlist</a>
 			<a class="menu-item" href={resolve('/ranking')}>Ranking</a>
 			<form method="POST" action="/logout">

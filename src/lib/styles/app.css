@@ -1705,6 +1705,7 @@ a.btn {
 /* watchlist: who added it, and when */
 .rank-info .added {
 	display: flex;
+	flex-wrap: wrap;
 	align-items: center;
 	gap: 8px;
 	margin-top: 6px;
