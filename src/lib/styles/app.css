@@ -2090,6 +2090,26 @@ a.btn {
 		grid-template-columns: repeat(5, minmax(0, 1fr));
 	}
 }
+/* moving to the next / previous period: a short slide in from that side */
+main.slide-next {
+	animation: slide-in 0.22s ease-out;
+}
+main.slide-prev {
+	animation: slide-in 0.22s ease-out;
+	--from: -24px;
+}
+@keyframes slide-in {
+	from {
+		transform: translateX(var(--from, 24px));
+		opacity: 0.4;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	main.slide-next,
+	main.slide-prev {
+		animation: none;
+	}
+}
 .export-sheet .body img {
 	display: block;
 	width: 100%;

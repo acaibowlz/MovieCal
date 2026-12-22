@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import Brand from '#lib/components/Brand.svelte';
@@ -45,7 +45,41 @@
 		});
 		return goto(resolve(`/?${p.toString()}`), { reset: false, refreshAll: true });
 	}
-	const shift = (dir: -1 | 1) => nav({ date: iso(shiftCursor(data.view, cursor, dir)) });
+	/** direction of the last move, for the slide; cleared when the slide ends */
+	let slide = $state<'next' | 'prev' | null>(null);
+	async function shift(dir: -1 | 1) {
+		await nav({ date: iso(shiftCursor(data.view, cursor, dir)) });
+		// once the new period is on screen; cleared first so a quick second move slides again
+		slide = null;
+		await tick();
+		slide = dir > 0 ? 'next' : 'prev';
+	}
+
+	// ---- phones: swipe left / right for the next / previous week, month or year
+	const SWIPE = { min: 60, maxMs: 600, edge: 24 };
+	let touch: { x: number; y: number; t: number } | null = null;
+	function onTouchStart(e: TouchEvent) {
+		const p = e.touches[0];
+		// one finger, no popup, and not from the screen edge, where iOS swipes back
+		touch =
+			e.touches.length === 1 &&
+			!sheet &&
+			p.clientX > SWIPE.edge &&
+			p.clientX < innerWidth - SWIPE.edge
+				? { x: p.clientX, y: p.clientY, t: Date.now() }
+				: null;
+	}
+	function onTouchEnd(e: TouchEvent) {
+		if (!touch) return;
+		const p = e.changedTouches[0];
+		const dx = p.clientX - touch.x;
+		const dy = p.clientY - touch.y;
+		const quick = Date.now() - touch.t < SWIPE.maxMs;
+		touch = null;
+		// clearly sideways: scrolling up and down stays scrolling
+		if (quick && Math.abs(dx) > SWIPE.min && Math.abs(dx) > 2 * Math.abs(dy))
+			void shift(dx < 0 ? 1 : -1);
+	}
 
 	// ---- stats for the visible period (month view: only days of that month)
 	const stats = $derived.by(() => {
@@ -239,7 +273,13 @@
 		{/if}
 	</div>
 
-	<main>
+	<main
+		class={slide && `slide-${slide}`}
+		ontouchstart={onTouchStart}
+		ontouchend={onTouchEnd}
+		ontouchcancel={() => (touch = null)}
+		onanimationend={() => (slide = null)}
+	>
 		{#if data.view === 'month'}
 			<MonthView
 				{cursor}
