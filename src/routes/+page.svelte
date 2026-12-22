@@ -315,5 +315,12 @@
 		onadd={() => openLog(ds)}
 	/>
 {:else if sheet?.kind === 'export'}
-	<ExportSheet file={sheet.file} onclose={close} />
+	<ExportSheet
+		file={sheet.file}
+		onclose={close}
+		onshared={() => {
+			close();
+			say('Done');
+		}}
+	/>
 {/if}
