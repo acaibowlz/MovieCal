@@ -730,10 +730,26 @@ main {
 	flex: 1;
 	min-width: 0; /* let date inputs shrink instead of spilling out of the sheet */
 }
+.field input[type='text'],
 .field input[type='date'],
 .field select {
 	min-width: 0;
-	height: calc(1lh + 20px); /* same height as text inputs, so labels in a row line up */
+	height: calc(1lh + 20px); /* all one-line fields the same height, so labels in a row line up */
+}
+/* iPhone / iPad Safari draws date fields its own way, taller than the others: plain box instead.
+   Tapping it still opens the date wheel. */
+@supports (-webkit-touch-callout: none) {
+	.field input[type='date'] {
+		-webkit-appearance: none;
+		appearance: none;
+		display: block;
+		line-height: inherit;
+	}
+	.field input[type='date']::-webkit-date-and-time-value {
+		margin: 0;
+		min-height: 1lh;
+		text-align: left;
+	}
 }
 .ac {
 	position: relative;
