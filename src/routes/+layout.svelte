@@ -8,6 +8,9 @@
 
 <svelte:head>
 	<link rel="icon" href={favicon} />
+	<!-- iPhone home screen: the favicon as a square; iOS rounds the corners itself -->
+	<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+	<meta name="apple-mobile-web-app-title" content="MovieCal" />
 </svelte:head>
 
 {@render children()}
