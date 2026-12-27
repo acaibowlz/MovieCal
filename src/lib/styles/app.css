@@ -1711,12 +1711,28 @@ a.btn {
 }
 /* watchlist: which season of a series */
 .wseason {
-	padding: 2px 4px;
+	/* drawn by us, not the browser: iPhone Safari's own pill with a blue arrow clashed with the page */
+	-webkit-appearance: none;
+	appearance: none;
+	padding: 3px 24px 3px 9px;
 	font: inherit;
+	line-height: 1.3;
 	color: var(--text);
-	background: var(--panel2);
+	/* small down chevron, two strokes, in the muted text colour */
+	background:
+		linear-gradient(45deg, transparent 50%, var(--muted) 50%) right 13px center / 5px 5px no-repeat,
+		linear-gradient(-45deg, transparent 50%, var(--muted) 50%) right 8px center / 5px 5px no-repeat,
+		var(--panel2);
 	border: 1px solid var(--line);
 	border-radius: 6px;
+	cursor: pointer;
+}
+.wseason:focus-visible {
+	outline: none;
+	border-color: var(--accent);
+}
+.wseason:disabled {
+	opacity: 0.5;
 }
 /* watchlist: who added it, and when */
 .rank-info .added {
