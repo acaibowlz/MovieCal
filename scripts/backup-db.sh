@@ -2,7 +2,7 @@
 # Copy the production database into the "backup" environment on Railway, replacing what is there.
 # Production is only read. If anything fails, the previous backup stays as it was.
 #
-#   npm run db:backup
+#   bash scripts/backup-db.sh
 #
 # Needs: the railway CLI (signed in, this folder linked to the project), jq, and pg_dump/psql
 # at least as new as the server (Postgres 18).
