@@ -97,18 +97,22 @@
 					<div class="s">
 						{about(f)}
 						{#if f.kind === 'tv' && f.seasons && f.seasons > 1}
-							<select
-								class="wseason"
-								aria-label="Season of {f.title}"
-								disabled={saving}
-								value={f.season}
-								onchange={(e) => setSeason(f, Number(e.currentTarget.value) || null)}
-							>
-								<option value={null}>Any season</option>
-								{#each { length: f.seasons }, i (i)}
-									<option value={i + 1}>Season {i + 1}</option>
-								{/each}
-							</select>
+							<!-- the chip shows the choice; the real select sits on it, invisible, so it can keep
+							     16px text (no iPhone zoom on tap) while the chip matches the 12px line -->
+							<span class={['wseason', { off: saving }]}>
+								{f.season ? `Season ${f.season}` : 'Any season'}
+								<select
+									aria-label="Season of {f.title}"
+									disabled={saving}
+									value={f.season}
+									onchange={(e) => setSeason(f, Number(e.currentTarget.value) || null)}
+								>
+									<option value={null}>Any season</option>
+									{#each { length: f.seasons }, i (i)}
+										<option value={i + 1}>Season {i + 1}</option>
+									{/each}
+								</select>
+							</span>
 						{/if}
 					</div>
 					<div class="added">

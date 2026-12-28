@@ -1709,29 +1709,38 @@ a.btn {
 	color: var(--dim);
 	font-style: italic;
 }
-/* watchlist: which season of a series */
+/* watchlist: which season of a series: a chip with the native select laid over it, invisible */
 .wseason {
-	/* drawn by us, not the browser: iPhone Safari's own pill with a blue arrow clashed with the page */
-	-webkit-appearance: none;
-	appearance: none;
-	padding: 3px 24px 3px 9px;
-	font: inherit;
-	line-height: 1.3;
+	position: relative;
+	display: inline-block;
+	margin-left: 4px;
+	padding: 1px 20px 1px 7px;
+	line-height: 1.4;
 	color: var(--text);
 	/* small down chevron, two strokes, in the muted text colour */
 	background:
-		linear-gradient(45deg, transparent 50%, var(--muted) 50%) right 13px center / 5px 5px no-repeat,
-		linear-gradient(-45deg, transparent 50%, var(--muted) 50%) right 8px center / 5px 5px no-repeat,
+		linear-gradient(45deg, transparent 50%, var(--muted) 50%) right 11px center / 4px 4px no-repeat,
+		linear-gradient(-45deg, transparent 50%, var(--muted) 50%) right 7px center / 4px 4px no-repeat,
 		var(--panel2);
 	border: 1px solid var(--line);
-	border-radius: 6px;
-	cursor: pointer;
+	border-radius: 5px;
+	white-space: nowrap;
 }
-.wseason:focus-visible {
-	outline: none;
+.wseason select {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	opacity: 0;
+	font-size: 16px;
+	cursor: pointer;
+	-webkit-appearance: none;
+	appearance: none;
+}
+.wseason:has(select:focus-visible) {
 	border-color: var(--accent);
 }
-.wseason:disabled {
+.wseason.off {
 	opacity: 0.5;
 }
 /* watchlist: who added it, and when */
@@ -2071,8 +2080,7 @@ a.btn {
 @media (max-width: 720px) {
 	input,
 	textarea,
-	.field select,
-	.wseason {
+	.field select {
 		font-size: 16px;
 	}
 }
