@@ -60,39 +60,37 @@ export async function allWatchlist(user: User): Promise<WatchItem[]> {
 	}));
 }
 
-export async function addToWatchlist(kind: unknown, tmdbId: unknown, by: User) {
+/** Puts a title on the list; for a series, optionally one season of it (null = any). */
+export async function addToWatchlist(kind: unknown, tmdbId: unknown, season: unknown, by: User) {
 	if ((kind !== 'movie' && kind !== 'tv') || !Number.isInteger(tmdbId) || (tmdbId as number) < 1)
 		throw new InputError('Unknown title');
 	const info = await fullDetails(kind, tmdbId as number);
+	const seasons = kind === 'tv' ? (info.seasonEpisodes?.length ?? 0) : 0;
+	if (
+		season != null &&
+		!(Number.isInteger(season) && (season as number) >= 1 && (season as number) <= seasons)
+	)
+		throw new InputError('Invalid season');
+	const pick = (season as number | null | undefined) ?? null;
 	await db.transaction(async (tx) => {
 		const title = await upsertTitle(tx, info);
 		const now = new Date();
 		await tx
 			.insert(watchlist)
-			.values({ list: watchlistOf(by), titleId: title.id, addedBy: by.id, addedAt: now })
+			.values({
+				list: watchlistOf(by),
+				titleId: title.id,
+				season: pick,
+				addedBy: by.id,
+				addedAt: now
+			})
 			.onConflictDoUpdate({
 				target: [watchlist.list, watchlist.titleId],
-				set: { season: null, addedBy: by.id, addedAt: now },
+				set: { season: pick, addedBy: by.id, addedAt: now },
 				// watched before and wanted again: a new addition. Still on the list: keep who added it
 				setWhere: exists(loggedSince(by))
 			});
 	});
-}
-
-/** Chooses which season of a listed series to watch; null = any. */
-export async function setWatchlistSeason(titleId: number, season: unknown, by: User) {
-	const title = await db.query.titles.findFirst({ where: eq(titles.id, titleId) });
-	if (title?.kind !== 'tv') throw new InputError('Series not found');
-	const seasons = title.seasonEpisodes?.length ?? 0;
-	if (
-		season !== null &&
-		!(Number.isInteger(season) && (season as number) >= 1 && (season as number) <= seasons)
-	)
-		throw new InputError('Invalid season');
-	await db
-		.update(watchlist)
-		.set({ season: season as number | null })
-		.where(and(eq(watchlist.list, watchlistOf(by)), eq(watchlist.titleId, titleId)));
 }
 
 export async function removeFromWatchlist(titleId: number, by: User) {

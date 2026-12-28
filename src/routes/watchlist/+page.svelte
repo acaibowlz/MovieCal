@@ -11,6 +11,9 @@
 	let query = $state('');
 	let error = $state('');
 	let saving = $state(false);
+	// a series with several seasons, picked in the search: asks which season before adding
+	let pending = $state<SearchResult | null>(null);
+	let pendingSeason = $state<number | null>(null);
 
 	const fmtAdded = (at: string) =>
 		new Date(at).toLocaleDateString('en', { month: 'short', day: 'numeric', year: 'numeric' });
@@ -43,20 +46,22 @@
 		}
 	}
 
-	function add(r: SearchResult) {
+	function add(r: SearchResult, season: number | null = null) {
 		query = '';
+		pending = null;
 		void send('/api/watchlist', {
 			method: 'POST',
 			headers: { 'content-type': 'application/json' },
-			body: JSON.stringify({ kind: r.kind, tmdbId: r.tmdbId })
+			body: JSON.stringify({ kind: r.kind, tmdbId: r.tmdbId, season })
 		});
 	}
-	const setSeason = (f: WatchItem, season: number | null) =>
-		void send(`/api/watchlist/${f.titleId}`, {
-			method: 'PATCH',
-			headers: { 'content-type': 'application/json' },
-			body: JSON.stringify({ season })
-		});
+	function pick(r: SearchResult) {
+		if (r.kind === 'tv' && (r.seasonEpisodes?.length ?? 0) > 1) {
+			query = '';
+			pendingSeason = null;
+			pending = r;
+		} else add(r);
+	}
 	const remove = (f: WatchItem) => void send(`/api/watchlist/${f.titleId}`, { method: 'DELETE' });
 </script>
 
@@ -77,15 +82,33 @@
 
 	<ol class="rank-list">
 		<li class="rank-row add">
-			<div class="field ac rank-search">
-				<TitleSearch
-					placeholder="Add a film or series…"
-					exclude={data.list.map((f) => `${f.kind}:${f.tmdbId}`)}
-					bind:value={query}
-					onpick={add}
-					onerror={(m: string) => (error = m)}
-				/>
-			</div>
+			{#if pending}
+				<div class="wpick">
+					<span class="wpick-t">{pending.title} <small>{pending.yearLabel}</small></span>
+					<div class="field">
+						<select aria-label="Season of {pending.title}" bind:value={pendingSeason}>
+							<option value={null}>Any season</option>
+							{#each { length: pending.seasonEpisodes?.length ?? 0 }, i (i)}
+								<option value={i + 1}>Season {i + 1}</option>
+							{/each}
+						</select>
+					</div>
+					<button class="btn primary" type="button" onclick={() => add(pending!, pendingSeason)}>
+						Add
+					</button>
+					<button class="btn quiet" type="button" onclick={() => (pending = null)}>Cancel</button>
+				</div>
+			{:else}
+				<div class="field ac rank-search">
+					<TitleSearch
+						placeholder="Add a film or series…"
+						exclude={data.list.map((f) => `${f.kind}:${f.tmdbId}`)}
+						bind:value={query}
+						onpick={pick}
+						onerror={(m: string) => (error = m)}
+					/>
+				</div>
+			{/if}
 		</li>
 		{#each data.list as f (f.titleId)}
 			<li class="rank-row">
@@ -96,24 +119,6 @@
 					<div class="t">{f.title} <small>{f.yearLabel}</small></div>
 					<div class="s">
 						{about(f)}
-						{#if f.kind === 'tv' && f.seasons && f.seasons > 1}
-							<!-- the chip shows the choice; the real select sits on it, invisible, so it can keep
-							     16px text (no iPhone zoom on tap) while the chip matches the 12px line -->
-							<span class={['wseason', { off: saving }]}>
-								{f.season ? `Season ${f.season}` : 'Any season'}
-								<select
-									aria-label="Season of {f.title}"
-									disabled={saving}
-									value={f.season}
-									onchange={(e) => setSeason(f, Number(e.currentTarget.value) || null)}
-								>
-									<option value={null}>Any season</option>
-									{#each { length: f.seasons }, i (i)}
-										<option value={i + 1}>Season {i + 1}</option>
-									{/each}
-								</select>
-							</span>
-						{/if}
 					</div>
 					<div class="added">
 						{#if data.people.length > 1}<span
@@ -122,6 +127,7 @@
 							>
 								{whoLabel(f.addedBy, data.people)}
 							</span>{/if}
+						{#if f.season}<span class="wseason">Season {f.season}</span>{/if}
 						Added {fmtAdded(f.addedAt)}
 					</div>
 				</div>

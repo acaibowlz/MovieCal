@@ -1709,39 +1709,35 @@ a.btn {
 	color: var(--dim);
 	font-style: italic;
 }
-/* watchlist: which season of a series: a chip with the native select laid over it, invisible */
+/* watchlist: the season chosen when adding, a badge beside who added it */
 .wseason {
-	position: relative;
-	display: inline-block;
-	margin-left: 4px;
-	padding: 1px 20px 1px 7px;
-	line-height: 1.4;
-	color: var(--text);
-	/* small down chevron, two strokes, in the muted text colour */
-	background:
-		linear-gradient(45deg, transparent 50%, var(--muted) 50%) right 11px center / 4px 4px no-repeat,
-		linear-gradient(-45deg, transparent 50%, var(--muted) 50%) right 7px center / 4px 4px no-repeat,
-		var(--panel2);
+	padding: 1px 6px;
 	border: 1px solid var(--line);
-	border-radius: 5px;
-	white-space: nowrap;
+	border-radius: 4px;
+	font-weight: 700;
+	color: var(--text);
 }
-.wseason select {
-	position: absolute;
-	inset: 0;
-	width: 100%;
-	height: 100%;
-	opacity: 0;
-	font-size: 16px;
-	cursor: pointer;
-	-webkit-appearance: none;
-	appearance: none;
+/* watchlist: asking which season of a series, in place of the search */
+.wpick {
+	flex: 1;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+	min-width: 0;
 }
-.wseason:has(select:focus-visible) {
-	border-color: var(--accent);
+.wpick-t {
+	flex: 1 0 100%;
+	font-weight: 700;
+	color: var(--strong);
 }
-.wseason.off {
-	opacity: 0.5;
+.wpick-t small {
+	color: var(--muted);
+	font-weight: 400;
+}
+.wpick .field {
+	flex: 1;
+	margin: 0;
 }
 /* watchlist: who added it, and when */
 .rank-info .added {
