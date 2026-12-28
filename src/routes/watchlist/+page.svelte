@@ -119,6 +119,7 @@
 					<div class="t">{f.title} <small>{f.yearLabel}</small></div>
 					<div class="s">
 						{about(f)}
+						{#if f.season}<span class="wseason">Season {f.season}</span>{/if}
 					</div>
 					<div class="added">
 						{#if data.people.length > 1}<span
@@ -127,7 +128,6 @@
 							>
 								{whoLabel(f.addedBy, data.people)}
 							</span>{/if}
-						{#if f.season}<span class="wseason">Season {f.season}</span>{/if}
 						Added {fmtAdded(f.addedAt)}
 					</div>
 				</div>

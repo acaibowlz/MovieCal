@@ -1709,9 +1709,14 @@ a.btn {
 	color: var(--dim);
 	font-style: italic;
 }
-/* watchlist: the season chosen when adding, a badge beside who added it */
+/* watchlist: the season chosen when adding, a small badge at the end of the series' info line.
+   If the line is too long it drops to the next line whole, no taller than the text. */
 .wseason {
-	padding: 1px 6px;
+	display: inline-block;
+	padding: 0 5px;
+	font-size: 11px;
+	line-height: 15px;
+	white-space: nowrap;
 	border: 1px solid var(--line);
 	border-radius: 4px;
 	font-weight: 700;
