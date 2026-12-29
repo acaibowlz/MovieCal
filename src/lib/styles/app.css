@@ -1709,10 +1709,20 @@ a.btn {
 	color: var(--dim);
 	font-style: italic;
 }
-/* watchlist: the season chosen when adding, a small badge at the end of the series' info line.
-   If the line is too long it drops to the next line whole, no taller than the text. */
+/* watchlist: the title line with the season chosen when adding. A long title is cut short,
+   the season badge always shows */
+.rank-info .wt {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+}
+.rank-info .wt > span:first-child {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
 .wseason {
-	display: inline-block;
+	flex: none;
 	padding: 0 5px;
 	font-size: 11px;
 	line-height: 15px;

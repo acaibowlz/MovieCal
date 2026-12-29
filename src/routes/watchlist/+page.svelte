@@ -17,14 +17,16 @@
 
 	const fmtAdded = (at: string) =>
 		new Date(at).toLocaleDateString('en', { month: 'short', day: 'numeric', year: 'numeric' });
+	// the year leads the info line; the title line keeps the room for the season badge
 	const about = (f: WatchItem) =>
 		(f.kind === 'tv'
 			? [
+					f.yearLabel,
 					f.credit,
 					f.episodes && `${f.episodes} episode${f.episodes > 1 ? 's' : ''}`,
 					f.runtime && `~${f.runtime} min each`
 				]
-			: [f.credit, f.runtime && `${f.runtime} min`]
+			: [f.yearLabel, f.credit, f.runtime && `${f.runtime} min`]
 		)
 			.filter(Boolean)
 			.join(' · ');
@@ -116,10 +118,12 @@
 					<Poster title={f.title} year={f.yearLabel} path={f.posterPath} size="w342" />
 				</div>
 				<div class="rank-info">
-					<div class="t">{f.title} <small>{f.yearLabel}</small></div>
+					<div class="t wt">
+						<span>{f.title}</span>
+						{#if f.season}<span class="wseason">Season {f.season}</span>{/if}
+					</div>
 					<div class="s">
 						{about(f)}
-						{#if f.season}<span class="wseason">Season {f.season}</span>{/if}
 					</div>
 					<div class="added">
 						{#if data.people.length > 1}<span
