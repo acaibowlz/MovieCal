@@ -22,11 +22,10 @@
 		(f.kind === 'tv'
 			? [
 					f.yearLabel,
-					f.credit,
 					f.episodes && `${f.episodes} episode${f.episodes > 1 ? 's' : ''}`,
 					f.runtime && `~${f.runtime} min each`
 				]
-			: [f.yearLabel, f.credit, f.runtime && `${f.runtime} min`]
+			: [f.yearLabel, f.runtime && `${f.runtime} min`]
 		)
 			.filter(Boolean)
 			.join(' · ');
