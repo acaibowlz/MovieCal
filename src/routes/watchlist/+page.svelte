@@ -18,17 +18,19 @@
 	const fmtAdded = (at: string) =>
 		new Date(at).toLocaleDateString('en', { month: 'short', day: 'numeric', year: 'numeric' });
 	// the year leads the info line; the title line keeps the room for the season badge
-	const about = (f: WatchItem) =>
-		(f.kind === 'tv'
-			? [
-					f.yearLabel,
-					f.episodes && `${f.episodes} episode${f.episodes > 1 ? 's' : ''}`,
-					f.runtime && `~${f.runtime} min each`
-				]
-			: [f.yearLabel, f.runtime && `${f.runtime} min`]
-		)
-			.filter(Boolean)
-			.join(' · ');
+	// with no episode count or runtime from TMDB, say at least what kind of title it is
+	function about(f: WatchItem) {
+		const facts = (
+			f.kind === 'tv'
+				? [
+						f.episodes && `${f.episodes} episode${f.episodes > 1 ? 's' : ''}`,
+						f.runtime && `~${f.runtime} min each`
+					]
+				: [f.runtime && `${f.runtime} min`]
+		).filter(Boolean);
+		if (!facts.length) facts.push(f.kind === 'tv' ? 'Series' : 'Film');
+		return [f.yearLabel, ...facts].filter(Boolean).join(' · ');
+	}
 
 	async function send(url: string, init: RequestInit) {
 		saving = true;
